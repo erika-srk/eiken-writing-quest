@@ -260,6 +260,7 @@ h3.sec{font-size:19px; margin:24px 0 10px}
 .transfer-msg.show{display:block}
 .transfer-msg.ok{color:var(--ok)}
 .transfer-msg.ng{color:#8f1d18}
+.transfer-count{font-size:13.5px;font-weight:800;color:#173a66;margin:6px 0 0;line-height:1.6}
 footer{color:#e8dcc4; text-align:center; font-weight:700; font-size:13px; margin-top:26px; line-height:1.8; padding:0 10px}
 .hidden{display:none !important}
 @media (max-width:640px){
@@ -414,18 +415,24 @@ footer{color:#e8dcc4; text-align:center; font-weight:700; font-size:13px; margin
       </div>
       <div class="transfer-box">
         <h3>データ引き継ぎ（おうちの人向け）</h3>
-        <p>レベル・XP・ブロック・クリア記録・履歴を、1つのコードにして別のiPadやブラウザへ移せます。今の進み具合がある方でコードを作ってコピーし、移したい方で貼り付けて復元してください。</p>
-        <p><strong>ホーム画面のアイコンでレベルがリセットされて見える場合：</strong>①まず、進捗が残っている<strong>Safari側</strong>でこの「りれき」タブを開き、引き継ぎコードを作って保管してください（リセットされて見えるアイコン側で作ったコードは空のデータなので、使わないでください）。②古いホーム画面アイコンを削除し、Safariでこのページを開いてホーム画面に追加し直してください。③新しいアイコンで進捗が見えれば、復元は不要です。見えない場合のみ、Safari側で作ったコードを貼り付けて復元してください。</p>
+        <p>レベル・XP・ブロック・クリア記録・履歴を、1つのコードにして別のiPadやブラウザへ移せます。今の進み具合がある方でコードを作り、「コードをコピー」ボタンでコピーしてください（長押しで選ぶと途中で切れることがあります）。移したい方で貼り付けて復元してください。コピーがうまくいかないときは、ファイルに保存して移す方法もあります。</p>
+        <p><strong>ホーム画面のアイコンでレベルがリセットされて見える場合：</strong>①まず、進捗が残っている<strong>Safari側</strong>でこの「りれき」タブを開き、引き継ぎコードを作って「コードをコピー」ボタンでコピーするか、「ファイルに保存」で保管してください（リセットされて見えるアイコン側で作ったコードは空のデータなので、使わないでください）。②古いホーム画面アイコンを削除し、Safariでこのページを開いてホーム画面に追加し直してください。③新しいアイコンで進捗が見えれば、復元は不要です。見えない場合のみ、Safari側で作ったコードを貼り付けるか、保存したファイルを選んで復元してください。</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <button class="btn blue small" id="makeCodeBtn" type="button">引き継ぎコードを作る</button>
+          <button class="btn blue small" id="copyCodeBtn" type="button">コードをコピー</button>
+          <button class="btn sub small" id="saveFileBtn" type="button">ファイルに保存</button>
         </div>
-        <label class="hud-label" for="codeOut">作ったコード（コピーして保管）</label>
+        <label class="hud-label" for="codeOut">作ったコード（「コードをコピー」ボタンでコピーして保管）</label>
         <textarea id="codeOut" readonly placeholder="「引き継ぎコードを作る」を押すと、ここにコードが出ます"></textarea>
+        <p class="transfer-count" id="codeOutCount"></p>
         <div style="height:14px"></div>
         <label class="hud-label" for="codeIn">復元するコードを貼り付け</label>
         <textarea id="codeIn" placeholder="引き継ぎコードをここに貼り付けてください" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <p class="transfer-count" id="codeInCount"></p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
           <button class="btn small" id="restoreCodeBtn" type="button">コードから復元する</button>
+          <button class="btn blue small" id="restoreFileBtn" type="button">ファイルから復元</button>
+          <input type="file" id="restoreFileInput" accept=".txt,.json,text/plain,application/json" class="hidden" aria-label="引き継ぎファイルを選ぶ">
         </div>
         <p class="transfer-msg" id="transferMsg" role="status" aria-live="polite"></p>
       </div>
@@ -999,13 +1006,11 @@ function makeTransferCode(){
   bytes.forEach(function(b){ bin += String.fromCharCode(b); });
   return "SAKUBUN1:" + btoa(bin);
 }
-function parseTransferCode(code){
-  var s = String(code || "").replace(/\s+/g, "");
-  if(s.indexOf("SAKUBUN1:") === 0) s = s.slice("SAKUBUN1:".length);
-  if(!s) throw new Error("empty");
-  var bin = atob(s), bytes = new Uint8Array(bin.length);
-  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
-  var data = JSON.parse(new TextDecoder().decode(bytes));
+/* pasted-code length with whitespace/newlines removed, for spotting a cut-off copy */
+function codeCharCount(raw){
+  return String(raw || "").replace(/[\s\u3000\u200B-\u200D\uFEFF]+/g, "").length;
+}
+function validateTransferData(data){
   if(!data || typeof data !== "object" || data.v !== 1) throw new Error("format");
   var clean = {xp:0, blocks:0, done:{}, history:[]};
   clean.xp = Math.max(0, Math.min(1000000, data.xp|0));
@@ -1034,40 +1039,133 @@ function parseTransferCode(code){
   }
   return clean;
 }
+function parseTransferCode(code){
+  var raw = String(code || "").replace(/[\u200B-\u200D\uFEFF]/g, "");
+  var trimmed = raw.trim();
+  if(!trimmed) throw new Error("empty");
+  /* a saved .json file may hold the raw data instead of a code */
+  if(trimmed.charAt(0) === "{") return validateTransferData(JSON.parse(trimmed));
+  var s = raw;
+  /* tolerate text around the code, a missing/lowercase prefix, or a full-width colon */
+  var at = s.search(/SAKUBUN1\s*[:：]?/i);
+  if(at >= 0) s = s.slice(at).replace(/^SAKUBUN1\s*[:：]?/i, "");
+  /* drop whitespace/newlines mixed into the paste, accept URL-safe Base64 */
+  s = s.replace(/[\s\u3000]+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  s = s.replace(/^["'「『(]+/, "").replace(/["'」』).。、]+$/, "");
+  if(!s || /[^A-Za-z0-9+/=]/.test(s)) throw new Error("format");
+  /* restore padding that a cut-off copy may have lost */
+  var pad = s.length % 4;
+  if(pad === 1) throw new Error("truncated");
+  if(pad) s += "====".slice(pad);
+  var bin = atob(s), bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return validateTransferData(JSON.parse(new TextDecoder().decode(bytes)));
+}
+function showCodeOut(code){
+  $("codeOut").value = code;
+  $("codeOutCount").textContent = "作ったコード：" + codeCharCount(code) + "文字（XP " + state.xp + "／ブロック " + state.blocks + "こ／履歴 " + state.history.length + "件）。貼り付けた先でも同じ文字数か確認してね。";
+}
+function updateCodeInCount(){
+  var n = codeCharCount($("codeIn").value);
+  $("codeInCount").textContent = n
+    ? "貼り付けたコード：" + n + "文字（空白・改行を除く）。作ったコードの文字数と同じか確認してね。"
+    : "";
+}
 $("makeCodeBtn").addEventListener("click", function(){
-  var code = makeTransferCode(), out = $("codeOut");
-  out.value = code;
-  out.focus(); out.select();
-  function done(){ transferMsg("引き継ぎコードを作ってコピーしました。メモなどに貼って保管してください（XP "+state.xp+"／ブロック "+state.blocks+"こ／履歴 "+state.history.length+"件）。", true); }
-  function manual(){ transferMsg("引き継ぎコードを作りました。上のコードを長押しして全部コピーしてください（XP "+state.xp+"／ブロック "+state.blocks+"こ／履歴 "+state.history.length+"件）。", true); }
+  var code = makeTransferCode();
+  showCodeOut(code);
+  transferMsg("引き継ぎコードを作ったよ（" + codeCharCount(code) + "文字）。「コードをコピー」ボタンを押してコピーしてね。長押しで選ぶと途中で切れることがあるよ。", true);
+});
+$("copyCodeBtn").addEventListener("click", function(){
+  var out = $("codeOut");
+  if(!out.value) showCodeOut(makeTransferCode());
+  var code = out.value;
+  function done(){ transferMsg("コピーしたよ！（" + codeCharCount(code) + "文字）移したい方の「復元するコードを貼り付け」に貼ってね。", true); }
+  function manual(){
+    out.focus();
+    try{ out.setSelectionRange(0, out.value.length); }catch(e){ out.select(); }
+    transferMsg("自動でコピーできなかったので、コードを全部選んだよ。長押しして「コピー」を選んでね（" + codeCharCount(code) + "文字）。うまくいかないときは「ファイルに保存」を使ってね。", false);
+  }
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(code).then(done, manual);
   } else {
+    out.focus();
+    try{ out.setSelectionRange(0, out.value.length); }catch(e){ out.select(); }
     try{ document.execCommand("copy") ? done() : manual(); }catch(e){ manual(); }
   }
 });
-$("restoreCodeBtn").addEventListener("click", function(){
+$("saveFileBtn").addEventListener("click", function(){
+  var code = makeTransferCode();
+  showCodeOut(code);
+  var blob = new Blob([code + "\n"], {type:"text/plain;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "sakubun-hikitsugi.txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  transferMsg("引き継ぎファイルを保存したよ（sakubun-hikitsugi.txt／XP " + state.xp + "／ブロック " + state.blocks + "こ／履歴 " + state.history.length + "件）。移したい方で「ファイルから復元」を押して、このファイルを選んでね。", true);
+});
+var pendingRestore = null;
+function disarmRestore(){
+  pendingRestore = null;
+  var btn = $("restoreCodeBtn");
+  btn.dataset.armed = ""; btn.textContent = "コードから復元する";
+}
+function attemptRestore(raw, sourceLabel){
   var btn = $("restoreCodeBtn"), incoming;
+  var n = codeCharCount(raw);
   try{
-    incoming = parseTransferCode($("codeIn").value);
+    incoming = parseTransferCode(raw);
   }catch(e){
-    btn.dataset.armed = ""; btn.textContent = "コードから復元する";
-    transferMsg("コードを読み取れませんでした。コード全体を貼り付けているか確認してください。今のデータは変わっていません。", false);
+    disarmRestore();
+    if(n > 0 && n < 68){
+      transferMsg("コードを読み取れませんでした。貼り付けたコードは" + n + "文字で、コードが途中で切れているかもしれません。Safari側で『コードをコピー』ボタンを使ってコピーし直してください。今のデータは変わっていません。", false);
+    } else {
+      transferMsg("コードを読み取れませんでした（貼り付けたコード：" + n + "文字）。途中で切れているかもしれません。Safari側で『コードをコピー』ボタンを使ってコピーし直すか、「ファイルに保存」したファイルから復元してください。今のデータは変わっていません。", false);
+    }
     return;
   }
-  if(btn.dataset.armed !== "1"){
+  if(!pendingRestore || pendingRestore.raw !== raw){
+    pendingRestore = {raw:raw, incoming:incoming};
     btn.dataset.armed = "1";
     btn.textContent = "今のデータを上書きします。本当に復元する？もう一度タップ";
-    transferMsg("復元すると、今のレベル・XP・ブロック・履歴はコードの内容（XP "+incoming.xp+"／ブロック "+incoming.blocks+"こ／履歴 "+incoming.history.length+"件）に置き換わります。よければボタンをもう一度タップしてください。", false);
+    transferMsg((sourceLabel ? sourceLabel + "を読み取ったよ。" : "") + "復元すると、今のレベル・XP・ブロック・履歴はコードの内容（XP " + incoming.xp + "／ブロック " + incoming.blocks + "こ／履歴 " + incoming.history.length + "件）に置き換わります。よければ「コードから復元する」ボタンをもう一度タップしてください。", false);
     setTimeout(function(){
-      if(btn.dataset.armed === "1"){ btn.dataset.armed = ""; btn.textContent = "コードから復元する"; }
-    }, 8000);
+      if(pendingRestore && pendingRestore.raw === raw) disarmRestore();
+    }, 15000);
     return;
   }
-  btn.dataset.armed = ""; btn.textContent = "コードから復元する";
-  state = incoming;
+  var restored = pendingRestore.incoming;
+  disarmRestore();
+  state = restored;
   save(); renderHud(); renderMap(); renderHistory();
-  transferMsg("復元しました。Lv."+(Math.floor(state.xp/240)+1)+"／XP "+state.xp+"／ブロック "+state.blocks+"こ／履歴 "+state.history.length+"件です。", true);
+  transferMsg("復元しました。Lv." + (Math.floor(state.xp/240)+1) + "／XP " + state.xp + "／ブロック " + state.blocks + "こ／履歴 " + state.history.length + "件です。", true);
+}
+$("codeIn").addEventListener("input", function(){
+  updateCodeInCount();
+  if(pendingRestore && pendingRestore.raw !== $("codeIn").value) disarmRestore();
+});
+$("restoreCodeBtn").addEventListener("click", function(){
+  if(pendingRestore){ attemptRestore(pendingRestore.raw); return; }
+  attemptRestore($("codeIn").value);
+});
+$("restoreFileBtn").addEventListener("click", function(){ $("restoreFileInput").click(); });
+$("restoreFileInput").addEventListener("change", function(){
+  var input = $("restoreFileInput"), file = input.files && input.files[0];
+  input.value = "";
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var text = String(reader.result || "");
+    $("codeIn").value = text;
+    updateCodeInCount();
+    disarmRestore();
+    attemptRestore(text, "ファイル「" + file.name + "」");
+  };
+  reader.onerror = function(){
+    disarmRestore();
+    transferMsg("ファイルを読めませんでした。今のデータは変わっていません。もう一度ファイルを選んでみてください。", false);
+  };
+  reader.readAsText(file);
 });
 
 /* ================= text analysis ================= */
