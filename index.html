@@ -1,0 +1,1572 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5d9c3f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="作文クエスト">
+<link rel="icon" href="data:,">
+<title>英検準2級 作文クエスト</title>
+<style>
+:root{
+  --grass:#5d9c3f; --grass-d:#3e7027; --dirt:#8a5a33; --dirt-d:#5f3c20;
+  --stone:#7d7d7d; --stone-d:#4a4a4a; --panel:#c6c6c6; --panel-l:#e3e3e3;
+  --ink:#1f1f1f; --paper:#fffdf4; --gold:#f7c948; --red:#d64541; --blue:#3b7dd8;
+  --ok:#2e7d32; --warn:#b26a00; --sky:#79a6ff;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html{color-scheme:light}
+body{
+  margin:0; color:var(--ink);
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 4px, transparent 4px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 4px, transparent 4px 32px),
+    linear-gradient(#4a3220,#38260f);
+  min-height:100vh;
+  padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+}
+button{font:inherit; cursor:pointer; min-height:44px}
+button:focus-visible, textarea:focus-visible, a:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+.wrap{max-width:1080px; margin:0 auto; padding:0 14px 40px}
+
+/* ===== scene ===== */
+.scene{position:relative; border-bottom:6px solid #2c1c0d; overflow:hidden; background:var(--sky)}
+.scene svg{display:block; width:100%; height:clamp(210px,34vw,340px)}
+.cloud{animation:drift 46s linear infinite}
+.cloud.c2{animation-duration:64s; animation-delay:-22s}
+.cloud.c3{animation-duration:54s; animation-delay:-38s}
+@keyframes drift{from{transform:translateX(-260px)}to{transform:translateX(1260px)}}
+.flame{animation:flick 0.9s steps(2) infinite; transform-origin:center}
+@keyframes flick{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.cloud,.flame{animation:none}}
+.sign{
+  position:absolute; left:50%; top:16px; transform:translateX(-50%) rotate(-1deg);
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 3px, transparent 3px 26px),
+    linear-gradient(#a9743f,#8a5a33);
+  border:4px solid #4e3013; color:#fff8e6; text-align:center;
+  padding:12px 26px 10px; box-shadow:0 6px 0 rgba(0,0,0,.35), inset 0 0 0 3px rgba(255,255,255,.12);
+  max-width:92vw;
+}
+.sign h1{margin:0; font-size:clamp(20px,5.6vw,44px); letter-spacing:.03em; text-shadow:3px 3px 0 rgba(0,0,0,.45); line-height:1.2; white-space:nowrap}
+.sign p{margin:4px 0 0; font-size:clamp(12px,2.4vw,16px); font-weight:700; text-shadow:2px 2px 0 rgba(0,0,0,.4)}
+
+/* ===== status / HUD ===== */
+.hud{
+  margin:-26px auto 0; position:relative; z-index:2;
+  background:var(--panel); border:4px solid #222;
+  box-shadow:inset 0 0 0 3px var(--panel-l), inset 0 -8px 0 rgba(0,0,0,.12), 0 8px 0 rgba(0,0,0,.35);
+  padding:14px 16px;
+}
+.hud-grid{display:flex; flex-wrap:wrap; gap:14px 26px; align-items:center; justify-content:space-between}
+.hearts{display:flex; gap:2px; align-items:center}
+.hearts svg{width:22px;height:22px}
+.hud-label{font-size:12px; font-weight:800; color:#444; letter-spacing:.08em}
+.xp-row{display:flex; align-items:center; gap:10px; flex:1 1 260px; min-width:220px}
+.level-badge{
+  background:#222; color:#7ee787; font-family:ui-monospace,Menlo,monospace; font-weight:800;
+  padding:4px 10px; border:3px solid #000; box-shadow:inset 0 0 0 2px #444; font-size:15px; white-space:nowrap;
+}
+.xp-bar{flex:1; height:18px; background:#222; border:3px solid #000; position:relative; overflow:hidden}
+.xp-fill{height:100%; width:0%; background:repeating-linear-gradient(90deg,#57d93d 0 10px,#46b92f 10px 20px); transition:width .6s steps(12)}
+.block-count{font-family:ui-monospace,Menlo,monospace; font-weight:800; font-size:18px; display:flex; align-items:center; gap:8px}
+.mini-block{width:24px;height:24px; flex:none; background:linear-gradient(#6abe30 0 34%, #8a5a33 34%); border:3px solid #2c1c0d; box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
+.hud-note{margin:10px 0 0; font-size:12.5px; color:#444; font-weight:600}
+.hotbar{display:flex; gap:6px; margin-top:12px; flex-wrap:wrap}
+.slot{
+  width:52px;height:52px; background:#8b8b8b; border:3px solid #373737;
+  box-shadow:inset 0 0 0 3px #c6c6c6, inset 0 0 0 6px #8b8b8b;
+  display:flex; align-items:center; justify-content:center; position:relative;
+}
+.slot svg{width:34px;height:34px; image-rendering:pixelated}
+.slot .n{position:absolute; right:3px; bottom:1px; font-family:ui-monospace,monospace; font-weight:800; font-size:13px; color:#fff; text-shadow:2px 2px 0 #222}
+.slot.sel{border-color:#fff; box-shadow:inset 0 0 0 3px #fff, 0 0 0 2px #222}
+
+/* ===== house ===== */
+.house-card{
+  margin-top:18px; background:var(--panel);
+  border:4px solid #222; box-shadow:inset 0 0 0 3px var(--panel-l), 0 8px 0 rgba(0,0,0,.35);
+  display:grid; grid-template-columns:minmax(260px,380px) 1fr; gap:18px; padding:16px; align-items:center;
+}
+.house-scene{background:linear-gradient(#8ec9ff 0 84%, #6abe30 84% 90%, #8a5a33 90%); border:3px solid #222; line-height:0}
+.house-card svg{width:100%; height:auto; display:block}
+.house-info{color:var(--ink)}
+.house-info h2{margin:0 0 6px; font-size:22px}
+.house-info p{margin:0; font-weight:700; font-size:15px; line-height:1.7; color:#333}
+@media (max-width:680px){ .house-card{grid-template-columns:1fr} }
+.stage-track{display:flex; gap:4px; margin-top:10px; flex-wrap:wrap}
+.stage-track span{width:26px;height:12px;background:rgba(0,0,0,.28);border:2px solid rgba(0,0,0,.45)}
+.stage-track span.on{background:var(--gold)}
+
+/* ===== tabs ===== */
+.tabs{display:flex; gap:8px; margin:22px 0 0; flex-wrap:wrap}
+.tab{
+  flex:1 1 130px; background:#6f6f6f; color:#fff; border:4px solid #222; border-bottom:none;
+  font-weight:800; font-size:16px; padding:12px 8px; text-shadow:2px 2px 0 rgba(0,0,0,.5);
+  box-shadow:inset 0 4px 0 rgba(255,255,255,.35);
+}
+.tab[aria-selected="true"]{background:var(--panel); color:var(--ink); text-shadow:none}
+.panel{
+  background:var(--panel); border:4px solid #222; padding:20px;
+  box-shadow:inset 0 0 0 3px var(--panel-l), 0 8px 0 rgba(0,0,0,.35);
+}
+.panel h2{margin:0 0 6px; font-size:23px}
+.lead{margin:0 0 16px; line-height:1.7; font-weight:600; color:#333}
+.world{margin-top:26px}
+.world:first-of-type{margin-top:6px}
+.world-head{
+  display:flex; align-items:center; gap:12px; color:#fff; padding:10px 14px; border:4px solid #222;
+  text-shadow:2px 2px 0 rgba(0,0,0,.45); box-shadow:inset 0 4px 0 rgba(255,255,255,.3);
+}
+.world-head h3{margin:0; font-size:19px}
+.world-head p{margin:0; font-size:13px; font-weight:700; opacity:.95}
+.world-head .wicon{width:34px;height:34px;flex:none}
+.w1{background:linear-gradient(#6abe30,#4c8a24)} .w2{background:linear-gradient(#3f8f5f,#2c6b45)}
+.w3{background:linear-gradient(#c98a3d,#9c6423)} .w4{background:linear-gradient(#7a5fa8,#57407e)}
+.w5{background:linear-gradient(#3b7dd8,#2a5da3)}
+.quest-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:14px; margin-top:14px}
+.quest{
+  background:var(--paper); border:4px solid #222; padding:14px; display:flex; flex-direction:column; gap:8px;
+  box-shadow:inset 0 0 0 3px #fff, 0 5px 0 rgba(0,0,0,.3);
+}
+.quest .qtop{display:flex; justify-content:space-between; align-items:center; gap:8px}
+.qnum{font-family:ui-monospace,monospace; font-weight:800; background:#222; color:#fff; padding:2px 9px; font-size:13px}
+.done-badge{background:var(--ok); color:#fff; font-weight:800; font-size:12.5px; padding:3px 9px; border:2px solid #14532d}
+.quest h4{margin:0; font-size:17.5px; line-height:1.4}
+.quest .qen{margin:0; font-size:15px; line-height:1.55; color:#234; font-weight:700}
+.quest .meta{margin:0; font-size:13px; color:#555; font-weight:700}
+.btn{
+  background:linear-gradient(#7ed957,#4c9a2a); color:#fff; border:3px solid #1d3d0e;
+  font-weight:800; font-size:16px; padding:11px 18px; text-shadow:2px 2px 0 rgba(0,0,0,.4);
+  box-shadow:inset 0 4px 0 rgba(255,255,255,.4), inset 0 -5px 0 rgba(0,0,0,.22), 0 4px 0 rgba(0,0,0,.35);
+}
+.btn:active{transform:translateY(3px); box-shadow:inset 0 4px 0 rgba(255,255,255,.4), 0 1px 0 rgba(0,0,0,.35)}
+.btn:disabled{filter:grayscale(.8); opacity:.55; cursor:not-allowed; transform:none}
+.btn.sub{background:linear-gradient(#9a9a9a,#6f6f6f); border-color:#333}
+.btn.blue{background:linear-gradient(#5aa2f0,#2f6fc4); border-color:#173a66}
+.btn.danger{background:linear-gradient(#e0655f,#b23a35); border-color:#5f1a17}
+.btn.small{font-size:14px; padding:8px 14px; min-height:40px}
+.quest .btn{margin-top:auto}
+
+/* ===== quest flow ===== */
+.flow{margin-top:22px}
+.flow-head{background:#2e2e2e; color:#fff; border:4px solid #111; padding:14px 18px; box-shadow:inset 0 4px 0 rgba(255,255,255,.18)}
+.flow-head .fq{font-size:19px; font-weight:800; line-height:1.5; margin:0}
+.flow-head .fjp{margin:4px 0 0; color:#cfd8dc; font-weight:700; font-size:14px}
+.steps{display:flex; gap:6px; margin:16px 0; flex-wrap:wrap}
+.step{flex:1 1 120px; text-align:center; background:#8b8b8b; color:#fff; border:3px solid #333; padding:9px 4px; font-weight:800; font-size:14px; text-shadow:1px 1px 0 rgba(0,0,0,.5)}
+.step.now{background:var(--gold); color:#3a2a00; text-shadow:none}
+.step.fin{background:var(--grass); }
+.step-card{background:var(--paper); border:4px solid #222; padding:20px; box-shadow:inset 0 0 0 3px #fff, 0 6px 0 rgba(0,0,0,.3)}
+.step-card h3{margin:0 0 6px; font-size:21px}
+.step-card .guide{margin:0 0 16px; line-height:1.75; font-weight:600; color:#333}
+.tag{display:inline-block; background:#234; color:#fff; font-size:12px; font-weight:800; padding:3px 9px; margin-bottom:8px; letter-spacing:.05em}
+.choice-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px}
+.choice{
+  text-align:left; background:#fff; border:4px solid #555; padding:16px; font-weight:700; line-height:1.6;
+  box-shadow:inset 0 0 0 3px #eee, 0 4px 0 rgba(0,0,0,.25); font-size:16px;
+}
+.choice .cen{display:block; font-size:17px; margin-bottom:4px}
+.choice .cjp{display:block; color:#555; font-size:14px}
+.choice.picked{border-color:var(--ok); background:#e8f6e3; box-shadow:inset 0 0 0 3px #bfe3b4, 0 4px 0 rgba(0,0,0,.25)}
+.choice.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.choice.shake{animation:none}}
+.feedback{margin-top:16px; border:3px solid var(--warn); background:#fff6e0; padding:13px 16px; line-height:1.75; font-weight:700; display:none}
+.feedback.show{display:block}
+.feedback.good{border-color:var(--ok); background:#eaf7e6}
+.flow-nav{display:flex; gap:12px; margin-top:20px; flex-wrap:wrap; justify-content:space-between}
+.mine-count{font-weight:800; font-size:16px; margin:0 0 12px}
+.block-pool{display:flex; flex-wrap:wrap; gap:10px; margin:12px 0}
+.sblock{
+  background:linear-gradient(#b07a45,#8a5a33); color:#fff8e6; border:3px solid #4e3013;
+  padding:12px 15px; font-weight:800; font-size:16px; text-align:left; line-height:1.5;
+  box-shadow:inset 0 4px 0 rgba(255,255,255,.3), 0 4px 0 rgba(0,0,0,.3); max-width:100%;
+}
+.sblock.placed{background:linear-gradient(#6abe30,#4c8a24); border-color:#274d12}
+.build-zone{border:4px dashed #8a5a33; background:#fdf6e3; min-height:96px; padding:12px; display:flex; flex-direction:column; gap:8px}
+.build-zone .empty{color:#8a7a5a; font-weight:700; margin:auto}
+.build-zone .sblock{width:100%}
+textarea{
+  width:100%; min-height:190px; font:inherit; font-size:19px; line-height:1.7; padding:16px;
+  border:4px solid #333; background:#fff; resize:vertical; border-radius:0;
+}
+.phrase-row{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0}
+.phrase-btn{background:#fff; border:3px solid #234; color:#173a66; font-weight:800; padding:8px 13px; font-size:15px; box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.phrase-btn:active{transform:translateY(2px)}
+.meter{margin:14px 0 4px}
+.meter-top{display:flex; justify-content:space-between; font-weight:800; font-size:15px; flex-wrap:wrap; gap:6px}
+.meter-bar{height:22px; background:#333; border:3px solid #111; position:relative; margin-top:6px}
+.meter-fill{height:100%; width:0%; background:repeating-linear-gradient(90deg,#57d93d 0 10px,#46b92f 10px 20px); transition:width .3s}
+.meter-fill.over{background:repeating-linear-gradient(90deg,#e0655f 0 10px,#c44a44 10px 20px)}
+.meter-note{font-size:13px; font-weight:700; color:#555; margin:6px 0 0; line-height:1.6}
+.check-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-top:16px}
+.check-card{border:3px solid #333; background:#fff; padding:14px}
+.check-card h4{margin:0 0 10px; font-size:16.5px; display:flex; justify-content:space-between; align-items:center; gap:8px}
+.status{font-size:12.5px; font-weight:800; padding:3px 9px; color:#fff; background:var(--warn); white-space:nowrap}
+.status.ok{background:var(--ok)}
+.check-card ul{margin:0; padding:0; list-style:none}
+.check-card li{padding:6px 0 6px 30px; position:relative; line-height:1.6; font-weight:600; font-size:14.5px; border-top:1px dashed #ccc}
+.check-card li:first-child{border-top:none}
+.check-card li::before{content:""; position:absolute; left:2px; top:11px; width:16px; height:16px; border:3px solid #888; background:#fff}
+.check-card li.ok::before{background:var(--grass); border-color:var(--grass-d)}
+.check-card li .tip{display:block; color:#8a5a00; font-size:13.5px; font-weight:700}
+.fix-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:center}
+.fix-note{font-weight:700; color:#555; font-size:14px}
+.mail-box{border:4px solid #234; background:#f2f7ff; padding:16px 18px; line-height:1.8; font-size:16.5px; margin-bottom:16px}
+.mail-box .from{font-weight:800; color:#173a66; margin:0 0 8px}
+.mail-box p{margin:0 0 8px}
+.mail-box mark{background:#ffe58a; padding:1px 3px; font-weight:800; text-decoration:underline 3px var(--red); text-underline-offset:4px}
+
+/* ===== result / history / misc ===== */
+.reward{
+  text-align:center; background:linear-gradient(#fff3c4,#ffe58a); border:4px solid #8a6d00;
+  padding:18px; margin-bottom:18px; box-shadow:inset 0 0 0 3px #fffbe0;
+}
+.reward .big{font-size:clamp(24px,5vw,36px); font-weight:900; margin:0; color:#5c4700}
+.reward p{margin:6px 0 0; font-weight:700; line-height:1.7}
+.mytext{border:3px solid #333; background:#fff; padding:16px; line-height:1.85; font-size:17px; white-space:pre-wrap; word-break:break-word}
+.mytext .bad{background:#ffd9d6; color:#8f1d18; font-weight:800; padding:0 2px; border-bottom:3px solid var(--red)}
+.model{border:3px solid var(--ok); background:#f0f9ec; padding:16px; line-height:1.85; font-size:17px}
+.model .mnote{font-size:13.5px; color:#3c5a34; font-weight:700; margin-top:10px; line-height:1.7}
+h3.sec{font-size:19px; margin:24px 0 10px}
+.hist-item{background:var(--paper); border:4px solid #222; padding:16px; margin-bottom:14px; box-shadow:0 5px 0 rgba(0,0,0,.28)}
+.hist-item .htop{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center}
+.hist-item h4{margin:0; font-size:17px}
+.hist-item .hmeta{color:#555; font-weight:700; font-size:13.5px; margin:4px 0 10px}
+.hist-item .htext{white-space:pre-wrap; line-height:1.8; background:#fff; border:2px solid #bbb; padding:12px; font-size:15.5px; word-break:break-word}
+.hist-item details{margin-top:10px}
+.hist-item summary{cursor:pointer; font-weight:800; padding:8px 0; min-height:36px}
+.hist-item .hfb{line-height:1.75; font-weight:600; font-size:14.5px}
+.empty-box{border:4px dashed #888; padding:28px; text-align:center; font-weight:700; color:#555; line-height:1.8; background:rgba(255,255,255,.5)}
+.phrase-sec{margin-top:22px}
+.phrase-sec h3{margin:0 0 10px; font-size:19px}
+.phrase-cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:12px}
+.phrase-card{background:#fff; border:3px solid #333; padding:13px 15px; text-align:left; line-height:1.6; box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.phrase-card .pen{display:block; font-weight:800; font-size:16.5px}
+.phrase-card .pjp{display:block; color:#555; font-weight:700; font-size:14px; margin-top:3px}
+.rule-table{width:100%; border-collapse:collapse; background:#fff; font-size:15px}
+.rule-table th,.rule-table td{border:3px solid #333; padding:11px 13px; text-align:left; line-height:1.65; vertical-align:top}
+.rule-table th{background:#234; color:#fff; white-space:nowrap}
+.panel ul.rules{line-height:1.85; font-weight:600; padding-left:22px}
+.panel a{color:#173a66; font-weight:800; word-break:break-all; display:inline-block; padding:6px 0}
+.note-box{border:3px solid var(--warn); background:#fff6e0; padding:13px 16px; line-height:1.8; font-weight:700; margin-top:16px}
+footer{color:#e8dcc4; text-align:center; font-weight:700; font-size:13px; margin-top:26px; line-height:1.8; padding:0 10px}
+.hidden{display:none !important}
+@media (max-width:640px){
+  .panel{padding:15px} .step-card{padding:15px}
+  .slot{width:44px;height:44px} .slot svg{width:28px;height:28px}
+  .rule-table th{white-space:normal}
+  textarea{font-size:18px}
+}
+</style>
+</head>
+<body>
+<header class="scene" aria-label="ピクセルの草原と小屋">
+  <svg viewBox="0 0 1200 340" preserveAspectRatio="xMidYMax slice" role="img" aria-label="四角い太陽と雲、木と小屋のあるピクセル風の草原">
+    <defs>
+      <pattern id="dirtP" width="40" height="40" patternUnits="userSpaceOnUse">
+        <rect width="40" height="40" fill="#8a5a33"/>
+        <rect x="4" y="6" width="10" height="6" fill="#6f4525"/><rect x="24" y="18" width="12" height="6" fill="#a06a3c"/>
+        <rect x="10" y="28" width="8" height="6" fill="#5f3c20"/><rect x="30" y="4" width="7" height="5" fill="#6f4525"/>
+      </pattern>
+      <pattern id="grassP" width="40" height="24" patternUnits="userSpaceOnUse">
+        <rect width="40" height="24" fill="#5d9c3f"/>
+        <rect x="3" y="3" width="9" height="6" fill="#6abe30"/><rect x="22" y="8" width="11" height="6" fill="#4c8a24"/>
+        <rect x="12" y="15" width="8" height="5" fill="#6abe30"/>
+      </pattern>
+      <pattern id="leafP" width="36" height="36" patternUnits="userSpaceOnUse">
+        <rect width="36" height="36" fill="#3e7a26"/>
+        <rect x="4" y="5" width="11" height="9" fill="#4c9a2a"/><rect x="20" y="16" width="12" height="9" fill="#2f611c"/>
+        <rect x="8" y="24" width="10" height="8" fill="#57a832"/>
+      </pattern>
+      <pattern id="plankP" width="48" height="24" patternUnits="userSpaceOnUse">
+        <rect width="48" height="24" fill="#b07a45"/>
+        <rect y="20" width="48" height="4" fill="#8a5a33"/><rect x="10" y="5" width="14" height="4" fill="#c48c52"/>
+      </pattern>
+    </defs>
+    <rect width="1200" height="340" fill="#79a6ff"/>
+    <rect width="1200" height="90" fill="#8ab6ff"/>
+    <rect y="180" width="1200" height="70" fill="#a8ccff"/>
+    <!-- square sun -->
+    <g><rect x="1006" y="34" width="76" height="76" fill="#fff3a0"/><rect x="1018" y="46" width="52" height="52" fill="#ffe95e"/></g>
+    <!-- clouds -->
+    <g class="cloud" fill="#ffffff" opacity=".95">
+      <rect x="60" y="52" width="150" height="30"/><rect x="92" y="30" width="86" height="26"/><rect x="120" y="80" width="60" height="16"/>
+    </g>
+    <g class="cloud c2" fill="#ffffff" opacity=".9">
+      <rect x="420" y="86" width="180" height="30"/><rect x="462" y="62" width="96" height="28"/>
+    </g>
+    <g class="cloud c3" fill="#ffffff" opacity=".85">
+      <rect x="760" y="40" width="120" height="26"/><rect x="790" y="20" width="66" height="24"/>
+    </g>
+    <!-- hills -->
+    <rect x="0" y="216" width="300" height="40" fill="#4c8a24"/><rect x="60" y="196" width="170" height="24" fill="#57a832"/>
+    <rect x="880" y="206" width="320" height="50" fill="#4c8a24"/><rect x="960" y="186" width="180" height="24" fill="#57a832"/>
+    <!-- tree left -->
+    <g>
+      <rect x="128" y="168" width="26" height="86" fill="#5f3c20"/><rect x="136" y="168" width="8" height="86" fill="#8a5a33"/>
+      <rect x="66" y="66" width="150" height="86" fill="url(#leafP)"/>
+      <rect x="88" y="44" width="106" height="30" fill="url(#leafP)"/>
+      <rect x="96" y="92" width="14" height="14" fill="#d64541"/><rect x="168" y="116" width="14" height="14" fill="#d64541"/>
+    </g>
+    <!-- hut right -->
+    <g>
+      <rect x="906" y="158" width="190" height="96" fill="url(#plankP)" stroke="#4e3013" stroke-width="5"/>
+      <rect x="882" y="126" width="238" height="26" fill="#7a4a22"/><rect x="906" y="104" width="190" height="26" fill="#8a5a33"/>
+      <rect x="942" y="186" width="42" height="68" fill="#5f3c20"/><rect x="972" y="216" width="8" height="8" fill="#f7c948"/>
+      <rect x="1016" y="182" width="52" height="44" fill="#bfe6ff" stroke="#4e3013" stroke-width="5"/>
+      <rect x="1038" y="182" width="6" height="44" fill="#4e3013"/><rect x="1016" y="200" width="52" height="6" fill="#4e3013"/>
+      <rect x="1030" y="66" width="30" height="42" fill="#7d7d7d"/><rect x="1036" y="44" width="18" height="16" fill="#ffffff" opacity=".8"/>
+    </g>
+    <!-- small tree + flowers -->
+    <g>
+      <rect x="700" y="196" width="18" height="58" fill="#5f3c20"/>
+      <rect x="656" y="128" width="106" height="76" fill="url(#leafP)"/>
+    </g>
+    <g>
+      <rect x="300" y="238" width="8" height="18" fill="#2f611c"/><rect x="292" y="226" width="24" height="16" fill="#ff7eb6"/>
+      <rect x="420" y="242" width="8" height="16" fill="#2f611c"/><rect x="412" y="230" width="24" height="16" fill="#f7c948"/>
+      <rect x="560" y="238" width="8" height="18" fill="#2f611c"/><rect x="552" y="226" width="24" height="16" fill="#ffffff"/>
+      <rect x="806" y="240" width="8" height="16" fill="#2f611c"/><rect x="798" y="228" width="24" height="16" fill="#ff7eb6"/>
+    </g>
+    <!-- torches -->
+    <g>
+      <rect x="356" y="214" width="10" height="42" fill="#5f3c20"/>
+      <rect class="flame" x="350" y="192" width="22" height="24" fill="#ffb02e"/><rect class="flame" x="356" y="198" width="10" height="12" fill="#fff3a0"/>
+      <rect x="846" y="214" width="10" height="42" fill="#5f3c20"/>
+      <rect class="flame" x="840" y="192" width="22" height="24" fill="#ffb02e"/><rect class="flame" x="846" y="198" width="10" height="12" fill="#fff3a0"/>
+    </g>
+    <!-- ground -->
+    <rect y="252" width="1200" height="26" fill="url(#grassP)"/>
+    <rect y="278" width="1200" height="62" fill="url(#dirtP)"/>
+    <rect x="470" y="292" width="34" height="20" fill="#7d7d7d"/><rect x="640" y="306" width="26" height="16" fill="#9a9a9a"/>
+    <rect x="180" y="302" width="22" height="14" fill="#f7c948"/>
+  </svg>
+  <div class="sign">
+    <h1>英検準2級 作文クエスト</h1>
+    <p>1回5分・ブロックを集めて家を育てよう</p>
+  </div>
+</header>
+<div class="wrap">
+  <section class="hud" aria-label="ステータス">
+    <div class="hud-grid">
+      <div>
+        <div class="hud-label">たいりょく</div>
+        <div class="hearts" id="hearts" aria-hidden="true"></div>
+        <div class="hud-label" style="margin-top:6px">おなか</div>
+        <div class="hearts" id="hunger" aria-hidden="true"></div>
+      </div>
+      <div class="xp-row">
+        <span class="level-badge" id="levelBadge">Lv.1</span>
+        <div style="flex:1">
+          <div class="hud-label">経験値 XP <span id="xpNum">0</span></div>
+          <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="hud-label">集めたブロック</div>
+        <div class="block-count"><span class="mini-block" aria-hidden="true"></span><span id="blockNum">0</span> こ</div>
+      </div>
+    </div>
+    <div class="hotbar" id="hotbar" aria-hidden="true"></div>
+    <p class="hud-note">XPとブロックはゲームのごほうびです。英検の点数ではありません（公式の点数はアプリでは出せません）。進み具合と履歴は、このiPad・このブラウザの中に保存されます。</p>
+  </section>
+
+  <section class="house-card" aria-label="育っていく家">
+    <div class="house-scene"><svg id="houseSvg" viewBox="0 0 360 230" role="img" aria-label="ブロックで少しずつ建っていく家"></svg></div>
+    <div class="house-info">
+      <h2 id="houseTitle">まっさらな更地</h2>
+      <p id="houseMsg">クエストをクリアするとブロックが8こもらえて、家が育っていくよ。</p>
+      <div class="stage-track" id="stageTrack" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <div id="homeView">
+    <nav class="tabs" role="tablist" aria-label="メニュー">
+      <button class="tab" role="tab" data-tab="quests" aria-selected="true">クエスト</button>
+      <button class="tab" role="tab" data-tab="history" aria-selected="false">りれき</button>
+      <button class="tab" role="tab" data-tab="phrases" aria-selected="false">フレーズ図鑑</button>
+      <button class="tab" role="tab" data-tab="rules" aria-selected="false">公式ルール</button>
+    </nav>
+
+    <section class="panel" id="tab-quests" role="tabpanel">
+      <h2>クエストマップ</h2>
+      <p class="lead">英検準2級のライティングは「英作文」と「Eメール」の2題。どちらも練習できるよ。1クエスト約5分。上のワールドから順に進むと、語数が少しずつ本番（英作文50〜60語／Eメール40〜50語）に近づいていくよ。</p>
+      <div id="questMap"></div>
+    </section>
+
+    <section class="panel hidden" id="tab-history" role="tabpanel">
+      <h2>りれき</h2>
+      <p class="lead">書いた作文がここに残るよ。おうちの人が後から見返せるよ。履歴はこのブラウザの中だけに保存されるので、別のiPadやブラウザでは見られないよ。</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <button class="btn blue small" id="exportBtn" type="button">履歴をテキストで保存</button>
+        <button class="btn danger small" id="clearHistBtn" type="button">履歴を全部消す</button>
+      </div>
+      <div id="historyList"></div>
+    </section>
+
+    <section class="panel hidden" id="tab-phrases" role="tabpanel">
+      <h2>フレーズ図鑑</h2>
+      <p class="lead">カードをタップするとコピーできるよ。作文の型は「意見 → 理由1 → 理由2 → 結論」。First / Second は読み手への道しるべ、because は理由を文につなぐ道具だよ。</p>
+      <div id="phraseBook"></div>
+    </section>
+
+    <section class="panel hidden" id="tab-rules" role="tabpanel">
+      <h2>公式ルール（おうちの人向け）</h2>
+      <p class="lead">英検準2級ライティングは2024年度リニューアルで2題になりました。このアプリの誘導とフィードバックは、公式の採点観点に沿って作っています。</p>
+      <table class="rule-table">
+        <tr><th>英作文</th><td>QUESTIONに対して自分の意見と理由を2つ、<strong>50〜60語</strong>で書く。採点は<strong>内容・構成・語彙・文法</strong>の4観点、各0〜4点で<strong>16点満点</strong>。</td></tr>
+        <tr><th>Eメール</th><td>相手の質問に答え、下線部について具体的な質問を2つ書く。本文<strong>40〜50語</strong>が目安。採点は<strong>内容・語彙・文法</strong>の3観点、各0〜4点で<strong>12点満点</strong>。</td></tr>
+        <tr><th>内容</th><td>意見と、それに沿った理由2つがあるか。理由は具体例や説明まで書くと伝わりやすい。意見は1つに絞り、反対側の理由は書かない。自分の経験だけで理由を書くと減点対象になり得るため、「一般的な理由＋具体例として自分の経験」の形が安全。</td></tr>
+        <tr><th>構成</th><td>流れが分かりやすく論理的か。First / Second などの接続表現は必須条件ではなく、読み手への道しるべとして使う。</td></tr>
+        <tr><th>語彙</th><td>ふさわしい単語を、正しいつづりと意味で使えているか。</td></tr>
+        <tr><th>文法</th><td>文の形に幅があり、正しいか。Because it is fun. のような不完全な文は避ける。</td></tr>
+        <tr><th>0点になる場合</th><td>QUESTIONに答えていない作文は、全観点0点になることがある。</td></tr>
+      </table>
+      <div class="note-box">
+        アプリのXPは完了で一律+80、ブロック+8のゲームのごほうびです。キーワードを入れたから加点、という公式ルールはありません。公式の点数はアプリでは出せないため、結果は観点ごとの「できてる／もう少し＋次の一手」で表示します。文法・つづりのチェックは目安で、すべての誤りを見つけられるわけではありません。
+      </div>
+      <h3 class="sec">公式出典</h3>
+      <p style="line-height:1.9;font-weight:600;margin:0">
+        <a href="https://www.eiken.or.jp/eiken/exam/2017scoring_p2w_info.html" target="_blank" rel="noopener">英検公式：ライティングの採点について</a><br>
+        <a href="https://www.eiken.or.jp/eiken/2024renewal/" target="_blank" rel="noopener">英検公式：2024年度リニューアルについて</a>
+      </p>
+      <p style="line-height:1.8;font-weight:600">2026年12月に確認した内容です。2027年7月の受験前に、公式サイトで最新の形式・語数を再確認してください。</p>
+      <h3 class="sec">保存について</h3>
+      <p style="line-height:1.8;font-weight:600">ログインは不要です。XP・ブロック・進み具合・履歴は、この端末のブラウザ内（localStorage）に保存されます。ブラウザの履歴・サイトデータを消すと一緒に消えるので、大事な作文は「りれき」からテキストで保存しておくのがおすすめです。iPadではSafariの共有ボタンから「ホーム画面に追加」すると、アプリのように開けます。</p>
+    </section>
+  </div>
+
+  <div id="flowView" class="flow hidden"></div>
+
+  <footer>英検準2級 作文クエスト ― 1日1クエスト、5分でコツコツ。</footer>
+</div>
+<script>
+"use strict";
+/* ================= data: essay quests =================
+   reasons: [cardEN, cardJP, sentenceBody]  (sentenceBody = full sentence without First/Second) */
+var WORLDS = [
+  {name:"ワールド1 村のはじまり", desc:"身近なテーマ・短めの語数から", cls:"w1"},
+  {name:"ワールド2 学校の森", desc:"学校のテーマ・理由をくわしく", cls:"w2"},
+  {name:"ワールド3 町の広場", desc:"社会のテーマ・本番に近づく", cls:"w3"},
+  {name:"ワールド4 本番の山", desc:"本番形式 50〜60語に挑戦", cls:"w4"},
+  {name:"ワールド5 郵便局（Eメール）", desc:"質問に答えて、質問を2つ書く 40〜50語", cls:"w5"}
+];
+var ESSAYS = [
+{id:"e1",world:0,title:"朝ごはんは毎日食べるべき？",q:"Do you think students should eat breakfast every day?",qjp:"生徒は毎日朝ごはんを食べるべきだと思いますか？",target:[25,40],
+ agree:"I think students should eat breakfast every day.",disagree:"I do not think students should eat breakfast every day.",
+ agreeJp:"毎日食べるべき",disagreeJp:"毎日でなくてもよい",
+ reasonsA:[["get energy for school","学校で元気に動ける","Breakfast gives us energy for school and sports."],
+           ["think better in class","授業でよく考えられる","We can think better in class after eating breakfast."],
+           ["not feel hungry before lunch","昼までおなかがすかない","We do not feel hungry before lunch, so we can study well."]],
+ reasonsD:[["no time in the morning","朝は時間がない","Many students have no time to eat in the morning."],
+           ["not hungry in the morning","朝はおなかがすいていない","Some students are not hungry in the morning."],
+           ["can eat at school","学校で食べればよい","Students can eat a small snack at school instead."]],
+ personal:["I like toast, so breakfast is good.","自分の好き嫌いだけの理由"],
+ vocab:["breakfast","energy","hungry","morning"],
+ modelA:"I think students should eat breakfast every day. First, breakfast gives us energy for school and sports. Second, we can think better in class after eating. Therefore, students should eat breakfast every day.",
+ modelD:"I do not think students should eat breakfast every day. First, many students have no time to eat in the morning. Second, some students are not hungry then. Therefore, breakfast every day is not necessary for everyone."},
+{id:"e2",world:0,title:"毎日外で遊ぶべき？",q:"Do you think children should play outside every day?",qjp:"子どもは毎日外で遊ぶべきだと思いますか？",target:[25,40],
+ agree:"I think children should play outside every day.",disagree:"I do not think children should play outside every day.",
+ agreeJp:"毎日外で遊ぶべき",disagreeJp:"毎日でなくてもよい",
+ reasonsA:[["good for our health","健康によい","Playing outside is good for our health."],
+           ["make friends","友だちができる","Children can make friends and learn to play together."],
+           ["sleep well at night","夜よく眠れる","Children who play outside can sleep well at night."]],
+ reasonsD:[["busy with homework","宿題で忙しい","Children are busy with homework and lessons."],
+           ["bad weather sometimes","天気が悪い日もある","The weather is sometimes too hot or rainy."],
+           ["can play inside too","中でも遊べる","Children can also enjoy playing inside with their family."]],
+ personal:["I love soccer, so outside is best.","自分の好きなことだけの理由"],
+ vocab:["outside","health","friends","weather"],
+ modelA:"I think children should play outside every day. First, playing outside is good for our health. Second, children can make friends and learn to play together. Therefore, children should play outside every day.",
+ modelD:"I do not think children should play outside every day. First, children are busy with homework and lessons. Second, the weather is sometimes too hot or rainy. Therefore, playing outside every day is not necessary."},
+{id:"e3",world:0,title:"毎日本を読むべき？",q:"Do you think students should read books every day?",qjp:"生徒は毎日本を読むべきだと思いますか？",target:[30,45],
+ agree:"I think students should read books every day.",disagree:"I do not think students should read books every day.",
+ agreeJp:"毎日読むべき",disagreeJp:"毎日でなくてもよい",
+ reasonsA:[["learn new words","新しい言葉を覚えられる","Students can learn many new words from books."],
+           ["enjoy many stories","いろいろな物語を楽しめる","Books let us enjoy many interesting stories."],
+           ["good for studying","勉強にも役立つ","Reading helps students write and speak better."]],
+ reasonsD:[["busy with other studies","ほかの勉強で忙しい","Students are busy with homework and other studies."],
+           ["can learn from videos","動画でも学べる","Students can also learn many things from videos."],
+           ["reading every day is hard","毎日は大変","Reading every day is hard for some students."]],
+ personal:["I read comics, so books are fun.","自分の経験だけの理由"],
+ vocab:["books","words","stories","reading"],
+ modelA:"I think students should read books every day. First, students can learn many new words from books. Second, books let us enjoy many interesting stories. For example, a story about space can teach us new things. Therefore, reading every day is a good idea.",
+ modelD:"I do not think students should read books every day. First, students are busy with homework and other studies. Second, they can also learn many things from videos. Therefore, reading books every day is not necessary for everyone."},
+{id:"e4",world:1,title:"学校の制服はよい？",q:"Do you think school uniforms are good for students?",qjp:"学校の制服は生徒にとってよいと思いますか？",target:[35,50],
+ agree:"I think school uniforms are good for students.",disagree:"I do not think school uniforms are good for students.",
+ agreeJp:"制服はよい",disagreeJp:"制服はよくない",
+ reasonsA:[["easy to choose clothes","朝、服選びが楽","Students do not need to choose clothes every morning, so they can save time."],
+           ["everyone looks the same","みんな同じで比べ合わない","All students wear the same clothes, so nobody feels different."],
+           ["feel like a team","学校の一体感が出る","Uniforms help students feel like one team at school."]],
+ reasonsD:[["cannot show our style","自分の好みを出せない","Students cannot wear clothes they like or show their own style."],
+           ["not comfortable","着心地がよくないこともある","Some uniforms are not comfortable in hot weather."],
+           ["cost a lot of money","お金がかかる","Uniforms often cost a lot of money for families."]],
+ personal:["My uniform is cute, so it is good.","自分の感想だけの理由"],
+ vocab:["uniforms","clothes","comfortable","morning"],
+ modelA:"I think school uniforms are good for students. First, students do not need to choose clothes every morning, so they can save time. Second, all students wear the same clothes, so nobody feels different. Therefore, school uniforms are good for students.",
+ modelD:"I do not think school uniforms are good for students. First, students cannot wear clothes they like or show their own style. Second, some uniforms are not comfortable in hot weather. Therefore, students should be able to choose their clothes."},
+{id:"e5",world:1,title:"授業でタブレットを使うべき？",q:"Do you think students should use tablets in class?",qjp:"生徒は授業でタブレットを使うべきだと思いますか？",target:[35,50],
+ agree:"I think students should use tablets in class.",disagree:"I do not think students should use tablets in class.",
+ agreeJp:"使うべき",disagreeJp:"使わなくてよい",
+ reasonsA:[["look up information quickly","すぐ調べられる","Students can look up information quickly during lessons."],
+           ["see pictures and videos","写真や動画で分かりやすい","Pictures and videos on tablets help students understand lessons."],
+           ["carry fewer books","重い本を持ち歩かなくてよい","Students do not need to carry many heavy books."]],
+ reasonsD:[["play games in class","授業中にゲームをしてしまう","Some students may play games instead of studying."],
+           ["bad for our eyes","目に悪い","Looking at screens for a long time is bad for our eyes."],
+           ["writing by hand is important","手で書くことも大事","Writing by hand helps students remember new words."]],
+ personal:["I like my tablet, so it is good.","自分の好き嫌いだけの理由"],
+ vocab:["tablets","information","screen","lessons"],
+ modelA:"I think students should use tablets in class. First, students can look up information quickly during lessons. Second, pictures and videos help students understand difficult things. For example, we can watch how volcanoes work. Therefore, tablets are useful in class.",
+ modelD:"I do not think students should use tablets in class. First, some students may play games instead of studying. Second, looking at screens for a long time is bad for our eyes. Therefore, students do not need tablets in every class."},
+{id:"e6",world:1,title:"小学生から英語を学ぶべき？",q:"Do you think elementary school students should learn English?",qjp:"小学生は英語を学ぶべきだと思いますか？",target:[40,50],
+ agree:"I think elementary school students should learn English.",disagree:"I do not think elementary school students should learn English.",
+ agreeJp:"学ぶべき",disagreeJp:"まだ早い",
+ reasonsA:[["talk with people around the world","世界の人と話せる","English helps students talk with people from many countries."],
+           ["young children learn sounds easily","小さいうちは音を覚えやすい","Young children can learn English sounds easily by listening and singing."],
+           ["useful for future jobs","将来の仕事に役立つ","English will be useful when students get jobs in the future."]],
+ reasonsD:[["Japanese is more important first","まず日本語が大事","Students should learn Japanese well first."],
+           ["too busy with other subjects","ほかの教科で忙しい","Students are already busy with many other subjects."],
+           ["can learn English later","後からでも学べる","Students can start learning English in junior high school."]],
+ personal:["English songs are fun for me.","自分の感想だけの理由"],
+ vocab:["English","countries","future","learn"],
+ modelA:"I think elementary school students should learn English. First, English helps students talk with people from many countries. Second, young children can learn English sounds easily by listening and singing. Therefore, learning English from a young age is a good idea.",
+ modelD:"I do not think elementary school students should learn English. First, students should learn Japanese well first. Second, they are already busy with many other subjects. Therefore, students can start learning English in junior high school."},
+{id:"e7",world:2,title:"町では自転車をもっと使うべき？",q:"Do you think people should use bicycles more in cities?",qjp:"人々は町で自転車をもっと使うべきだと思いますか？",target:[45,55],
+ agree:"I think people should use bicycles more in cities.",disagree:"I do not think people should use bicycles more in cities.",
+ agreeJp:"もっと使うべき",disagreeJp:"そうは思わない",
+ reasonsA:[["good for the environment","環境によい","Bicycles do not make dirty air, so they are good for the environment."],
+           ["good exercise","よい運動になる","Riding a bicycle is good exercise and keeps people healthy."],
+           ["no traffic jams","渋滞にはまらない","People on bicycles do not have to wait in traffic jams."]],
+ reasonsD:[["dangerous on busy roads","車の多い道は危ない","Riding bicycles on busy roads can be dangerous."],
+           ["hard on rainy days","雨の日は大変","It is hard to ride a bicycle on rainy or very hot days."],
+           ["cannot carry many things","荷物をたくさん運べない","People cannot carry many heavy things on a bicycle."]],
+ personal:["I ride my bike to the park.","自分の経験だけの理由"],
+ vocab:["bicycles","environment","healthy","traffic"],
+ modelA:"I think people should use bicycles more in cities. First, bicycles do not make dirty air, so they are good for the environment. Second, riding a bicycle is good exercise and keeps people healthy. For these reasons, people should use bicycles more in cities.",
+ modelD:"I do not think people should use bicycles more in cities. First, riding bicycles on busy roads can be dangerous. Second, it is hard to ride a bicycle on rainy or very hot days. For these reasons, people do not need to use bicycles more."},
+{id:"e8",world:2,title:"子どもは家のお手伝いをすべき？",q:"Do you think children should help with housework?",qjp:"子どもは家事を手伝うべきだと思いますか？",target:[45,55],
+ agree:"I think children should help with housework.",disagree:"I do not think children should help with housework.",
+ agreeJp:"手伝うべき",disagreeJp:"手伝わなくてよい",
+ reasonsA:[["learn useful skills","役立つ力が身につく","Children can learn useful skills, such as cooking and cleaning."],
+           ["help busy parents","忙しい親を助けられる","Parents are often busy, so children can help them at home."],
+           ["feel proud and grown-up","達成感がある","Children feel proud when they finish a job by themselves."]],
+ reasonsD:[["busy with studying","勉強で忙しい","Children are busy with studying and club activities."],
+           ["housework is parents' job","家事は親の仕事","Housework is the job of parents, not children."],
+           ["children need time to play","遊ぶ時間も必要","Children need free time to play and rest."]],
+ personal:["I wash dishes at home.","自分の経験だけの理由"],
+ vocab:["housework","cooking","cleaning","parents"],
+ modelA:"I think children should help with housework. First, children can learn useful skills, such as cooking and cleaning. Second, parents are often busy, so children can help them at home. For example, children can wash dishes after dinner. Therefore, helping at home is good for children.",
+ modelD:"I do not think children should help with housework. First, children are busy with studying and club activities. Second, children need free time to play and rest. Therefore, housework should be the job of parents, not children."},
+{id:"e9",world:2,title:"テレビを見ることは子どもによい？",q:"Do you think watching TV is good for children?",qjp:"テレビを見ることは子どもにとってよいと思いますか？",target:[45,55],
+ agree:"I think watching TV is good for children.",disagree:"I do not think watching TV is good for children.",
+ agreeJp:"よいと思う",disagreeJp:"よくないと思う",
+ reasonsA:[["learn about the world","世界のことを知れる","Children can learn about animals, science, and other countries from TV."],
+           ["enjoy time with family","家族と楽しめる","Families can watch programs together and talk about them."],
+           ["relax after school","学校の後にリラックスできる","Watching TV helps children relax after a busy day at school."]],
+ reasonsD:[["less time to study and play","勉強や遊びの時間が減る","Children who watch TV for a long time have less time to study and play outside."],
+           ["bad for our eyes","目に悪い","Watching TV for many hours is bad for children's eyes."],
+           ["some programs are not good","よくない番組もある","Some programs are not good for young children."]],
+ personal:["I watch TV every night.","自分の経験だけの理由"],
+ vocab:["programs","science","family","eyes"],
+ modelA:"I think watching TV is good for children. First, children can learn about animals, science, and other countries from TV. Second, families can watch programs together and talk about them. Therefore, watching TV can be good for children.",
+ modelD:"I do not think watching TV is good for children. First, children who watch TV for a long time have less time to study and play outside. Second, watching TV for many hours is bad for their eyes. Therefore, watching TV is not good for children."},
+{id:"e10",world:3,title:"将来、留学すべき？",q:"Do you think students should study abroad in the future?",qjp:"生徒は将来、留学すべきだと思いますか？",target:[50,60],
+ agree:"I think students should study abroad in the future.",disagree:"I do not think students should study abroad in the future.",
+ agreeJp:"留学すべき",disagreeJp:"留学しなくてよい",
+ reasonsA:[["improve English quickly","英語が早く上達する","Students can improve their English quickly because they use it every day."],
+           ["learn about other cultures","ほかの文化を学べる","They can learn about other cultures and make friends from many countries."],
+           ["become more independent","自立できる","Living in another country helps students become more independent."]],
+ reasonsD:[["costs a lot of money","お金がたくさんかかる","Studying abroad costs a lot of money for families."],
+           ["can learn English in Japan","日本でも英語は学べる","Students can learn English in Japan by taking online lessons."],
+           ["life in another country is hard","外国での生活は大変","Life in another country can be hard because of different food and rules."]],
+ personal:["I want to visit America someday.","自分の希望だけの理由"],
+ vocab:["abroad","culture","independent","countries"],
+ modelA:"I think students should study abroad in the future. First, students can improve their English quickly because they use it every day. Second, they can learn about other cultures and make friends from many countries. For these reasons, studying abroad is a great experience for students.",
+ modelD:"I do not think students should study abroad in the future. First, studying abroad costs a lot of money for families. Second, students can learn English in Japan by taking online lessons and talking with foreign teachers. For these reasons, studying abroad is not necessary for everyone."},
+{id:"e11",world:3,title:"ネットで買い物をするのはよい？",q:"Do you think buying things online is good for people?",qjp:"インターネットで買い物をするのは人々にとってよいと思いますか？",target:[50,60],
+ agree:"I think buying things online is good for people.",disagree:"I do not think buying things online is good for people.",
+ agreeJp:"よいと思う",disagreeJp:"よくないと思う",
+ reasonsA:[["shop anytime at home","家でいつでも買える","People can shop anytime at home, so they can save time."],
+           ["compare prices easily","値段を比べやすい","It is easy to compare prices and find cheaper things online."],
+           ["buy things from far away","遠くの物も買える","People can buy things from far away places without traveling."]],
+ reasonsD:[["cannot check the real thing","実物を確認できない","People cannot see or touch the real thing before buying it."],
+           ["buy too many things","買いすぎてしまう","It is easy to buy too many things and spend a lot of money."],
+           ["delivery takes time","届くまで時間がかかる","People have to wait for delivery, and sometimes things arrive late."]],
+ personal:["My mother buys shoes online.","家族の経験だけの理由"],
+ vocab:["online","prices","delivery","compare"],
+ modelA:"I think buying things online is good for people. First, people can shop anytime at home, so they can save time. Second, it is easy to compare prices and find cheaper things online. For these reasons, online shopping is very convenient for busy people.",
+ modelD:"I do not think buying things online is good for people. First, people cannot see or touch the real thing before buying it. Second, it is easy to buy too many things and spend a lot of money. For these reasons, shopping at real stores is better."},
+{id:"e12",world:3,title:"環境について学ぶことは大事？",q:"Do you think it is important for students to learn about the environment?",qjp:"生徒が環境について学ぶことは大事だと思いますか？",target:[50,60],
+ agree:"I think it is important for students to learn about the environment.",disagree:"I do not think it is important for students to learn about the environment.",
+ agreeJp:"大事だと思う",disagreeJp:"大事ではない",
+ reasonsA:[["understand problems like global warming","地球温暖化などの問題が分かる","Students can understand problems such as global warming and dirty oceans."],
+           ["learn how to protect nature","自然の守り方が分かる","They can learn how to protect nature in their daily lives."],
+           ["students are the future","生徒は未来を担う","Students will live in the future, so they should know how to take care of the earth."]],
+ reasonsD:[["other subjects are more important","ほかの教科の方が大事","Students should spend more time on subjects such as math and English."],
+           ["problems are too difficult","問題が難しすぎる","Environmental problems are too difficult for young students to understand."],
+           ["adults should solve the problems","大人が解決すべき","Adults, not students, should solve environmental problems."]],
+ personal:["I saw a turtle at the beach.","自分の経験だけの理由"],
+ vocab:["environment","nature","protect","earth"],
+ modelA:"I think it is important for students to learn about the environment. First, students can understand problems such as global warming and dirty oceans. Second, they can learn how to protect nature in their daily lives. For these reasons, learning about the environment is important for students.",
+ modelD:"I do not think it is important for students to learn about the environment. First, students should spend more time on subjects such as math and English. Second, environmental problems are too difficult for young students to understand. For these reasons, other subjects are more important at school."}
+];
+
+/* ================= data: e-mail quests =================
+   answers: [EN, JP, ok, whyNot] ; questions: [EN, JP, ok, whyNot] */
+var EMAILS = [
+{id:"m1",world:4,title:"学校のお祭り",target:[30,45],topic:"festival",
+ mail:["Hi! How are you?","Our school will have <mark>a school festival</mark> next month. I am very excited about it.","What did you do last weekend? Please write back soon.","Best, Alex"],
+ mailJp:"Alexの学校で来月、学校のお祭り（下線部）があります。Alexの質問：先週末は何をしましたか？",
+ alexQ:"What did you do last weekend?",
+ answers:[["I played soccer with my friends in the park.","公園で友だちとサッカーをしました",true,""],
+          ["I stayed home and read a book about animals.","家で動物の本を読みました",true,""],
+          ["I like pizza and hamburgers very much.","ピザとハンバーガーが好きです",false,"これはAlexの質問「先週末は何をした？」への答えになっていないよ。質問に答えることが内容のポイントだよ。"]],
+ questions:[["When is the school festival?","お祭りはいつですか？",true,""],
+            ["What will you do at the festival?","お祭りで何をしますか？",true,""],
+            ["How many students will come to the festival?","生徒は何人来ますか？",true,""],
+            ["Do you like dogs or cats?","犬と猫どちらが好きですか？",false,"下線部の「学校のお祭り」と関係のない質問だよ。本番では下線部について質問するよ。"],
+            ["What time do you get up every day?","毎日何時に起きますか？",false,"下線部の「学校のお祭り」と関係のない質問だよ。お祭りのことを聞こう。"]],
+ vocab:["festival","weekend","excited"],
+ model:"Dear Alex, Thanks for your email. I played soccer with my friends in the park last weekend. It was fun. When is the school festival? What will you do at the festival? Please tell me more. See you soon!"},
+{id:"m2",world:4,title:"新しい公園",target:[35,45],topic:"park",
+ mail:["Hi! How are you doing?","A new park opened near my house last week. There is <mark>a big slide</mark> in the park, and many children play there every day.","Do you like playing in parks? Please write back.","Best, Alex"],
+ mailJp:"Alexの家の近くに新しい公園ができて、大きな滑り台（下線部）があります。Alexの質問：公園で遊ぶのは好きですか？",
+ alexQ:"Do you like playing in parks?",
+ answers:[["Yes, I do. I often play tag with my friends in the park.","はい。公園でよく鬼ごっこをします",true,""],
+          ["Yes, I like parks because I can run and play soccer there.","はい。走ったりサッカーができて好きです",true,""],
+          ["My favorite subject is math.","好きな教科は算数です",false,"Alexの質問は「公園で遊ぶのは好き？」だよ。質問に答えていないと内容の点が下がってしまうよ。"]],
+ questions:[["How big is the slide?","滑り台はどれくらい大きいですか？",true,""],
+            ["What color is the slide?","滑り台は何色ですか？",true,""],
+            ["Is the slide fun for small children?","小さい子にも楽しいですか？",true,""],
+            ["What is your favorite food?","好きな食べ物は何ですか？",false,"下線部の「大きな滑り台」と関係のない質問だよ。滑り台のことを聞こう。"],
+            ["Do you have a brother or a sister?","兄弟はいますか？",false,"下線部の「大きな滑り台」と関係のない質問だよ。"]],
+ vocab:["park","slide","children"],
+ model:"Dear Alex, Thanks for your email. Yes, I like playing in parks because I can run and play soccer there. How big is the slide? What color is it? I want to see your new park someday. See you soon!"},
+{id:"m3",world:4,title:"図書館のイベント",target:[35,50],topic:"library",
+ mail:["Hi! I hope you are well.","Our town library will have <mark>a story-telling event</mark> this Sunday. My little sister wants to go there.","What kind of books do you like? Please write back soon.","Best, Alex"],
+ mailJp:"町の図書館で日曜日に読み聞かせイベント（下線部）があります。Alexの質問：どんな本が好きですか？",
+ alexQ:"What kind of books do you like?",
+ answers:[["I like books about space and animals.","宇宙や動物の本が好きです",true,""],
+          ["I like funny story books. I read them before bed.","おもしろい物語の本が好きで、寝る前に読みます",true,""],
+          ["I go to school by bus every day.","毎日バスで学校へ行きます",false,"Alexの質問は「どんな本が好き？」だよ。まず質問に答えよう。"]],
+ questions:[["What time does the event start?","イベントは何時に始まりますか？",true,""],
+            ["What story will they read at the event?","どんなお話を読むのですか？",true,""],
+            ["How long is the event?","イベントはどれくらい長いのですか？",true,""],
+            ["Can you swim well?","泳ぐのは得意ですか？",false,"下線部の「読み聞かせイベント」と関係のない質問だよ。"],
+            ["What did you eat for lunch today?","今日の昼ごはんは何でしたか？",false,"下線部の「読み聞かせイベント」と関係のない質問だよ。イベントのことを聞こう。"]],
+ vocab:["library","books","story"],
+ model:"Dear Alex, Thanks for your email. I like books about space and animals. What time does the story-telling event start? What story will they read there? Your sister will enjoy it. See you soon!"},
+{id:"m4",world:4,title:"サッカー部",target:[40,50],topic:"soccer",
+ mail:["Hi! How is school?","I joined <mark>the soccer club</mark> at my school last month. We practice every Tuesday and Friday after school.","What club are you in at school? Please write back.","Best, Alex"],
+ mailJp:"Alexは先月、学校のサッカー部（下線部）に入りました。Alexの質問：学校では何部に入っていますか？",
+ alexQ:"What club are you in at school?",
+ answers:[["I am in the art club. I like drawing pictures.","美術部です。絵を描くのが好きです",true,""],
+          ["I am not in a club, but I play basketball with my friends.","部には入っていないけど、友だちとバスケをします",true,""],
+          ["Soccer is very popular in my town.","私の町ではサッカーが人気です",false,"Alexの質問は「何部に入っている？」だよ。自分のことを答えよう。"]],
+ questions:[["How many students are in the soccer club?","サッカー部には生徒が何人いますか？",true,""],
+            ["Who is the coach of the soccer club?","コーチは誰ですか？",true,""],
+            ["When is your first soccer game?","最初の試合はいつですか？",true,""],
+            ["Do you like winter or summer?","冬と夏どちらが好きですか？",false,"下線部の「サッカー部」と関係のない質問だよ。"],
+            ["How do you go to school?","学校へはどうやって行きますか？",false,"下線部の「サッカー部」と関係のない質問だよ。部のことを聞こう。"]],
+ vocab:["soccer","club","practice"],
+ model:"Dear Alex, Thanks for your email. I am in the art club, and I like drawing pictures. How many students are in your soccer club? When is your first game? Good luck with your practice. See you soon!"},
+{id:"m5",world:4,title:"料理教室",target:[40,50],topic:"cooking",
+ mail:["Hi! How are you?","My mother and I will go to <mark>a cooking class</mark> this Saturday. We will learn how to make bread there.","Can you cook anything? Please write back soon.","Best, Alex"],
+ mailJp:"Alexは土曜日にお母さんと料理教室（下線部）へ行って、パンの作り方を習います。Alexの質問：何か料理はできますか？",
+ alexQ:"Can you cook anything?",
+ answers:[["Yes, I can make fried rice and miso soup.","はい。チャーハンとみそ汁が作れます",true,""],
+          ["No, I cannot cook yet, but I want to learn.","まだできないけど、習いたいです",true,""],
+          ["Bread is delicious with jam.","パンはジャムと食べるとおいしいです",false,"Alexの質問は「料理はできる？」だよ。自分のことを答えよう。"]],
+ questions:[["Where is the cooking class?","料理教室はどこにありますか？",true,""],
+            ["How many people will join the class?","何人が参加しますか？",true,""],
+            ["What kind of bread will you make?","どんなパンを作りますか？",true,""],
+            ["What is your favorite color?","好きな色は何ですか？",false,"下線部の「料理教室」と関係のない質問だよ。"],
+            ["Do you ride a bicycle to school?","自転車で学校へ行きますか？",false,"下線部の「料理教室」と関係のない質問だよ。教室のことを聞こう。"]],
+ vocab:["cooking","bread","class"],
+ model:"Dear Alex, Thanks for your email. Yes, I can make fried rice and miso soup at home. Where is the cooking class? What kind of bread will you make there? Please tell me about it later. See you soon!"},
+{id:"m6",world:4,title:"ビーチの清掃活動",target:[40,50],topic:"beach",
+ mail:["Hi! I hope you are doing well.","Our class will join <mark>a beach clean-up event</mark> next Sunday. We will pick up plastic bottles and cans on the beach.","Have you ever joined a clean-up event? Please write back.","Best, Alex"],
+ mailJp:"Alexのクラスは来週の日曜日にビーチ清掃イベント（下線部）に参加します。Alexの質問：清掃イベントに参加したことはありますか？",
+ alexQ:"Have you ever joined a clean-up event?",
+ answers:[["Yes, I have. I cleaned a park near my house last year.","はい。去年、家の近くの公園を掃除しました",true,""],
+          ["No, I have not, but I want to join one someday.","いいえ。でもいつか参加したいです",true,""],
+          ["The beach is a fun place in summer.","ビーチは夏に楽しい場所です",false,"Alexの質問は「参加したことはある？」だよ。自分の経験を答えよう。"]],
+ questions:[["What time does the clean-up event start?","清掃イベントは何時に始まりますか？",true,""],
+            ["How many students will join the event?","生徒は何人参加しますか？",true,""],
+            ["What should you bring to the event?","何を持っていくべきですか？",true,""],
+            ["What music do you like?","どんな音楽が好きですか？",false,"下線部の「ビーチ清掃イベント」と関係のない質問だよ。"],
+            ["Do you have a pet?","ペットを飼っていますか？",false,"下線部の「ビーチ清掃イベント」と関係のない質問だよ。イベントのことを聞こう。"]],
+ vocab:["beach","clean","event"],
+ model:"Dear Alex, Thanks for your email. Yes, I have joined a clean-up event. I cleaned a park near my house last year. What time does the beach clean-up start? How many students will join it? See you soon!"}
+];
+
+var PHRASES = [
+ {sec:"意見を言う（内容のスタート）", items:[
+   ["I think students should ~.","〜すべきだと思います"],
+   ["I do not think students should ~.","〜すべきだとは思いません"],
+   ["In my opinion, ~ is important.","私の意見では、〜は大事です"],
+   ["I agree with this idea.","この考えに賛成です"]]},
+ {sec:"理由を言う（内容の柱）", items:[
+   ["First, ~ .","第一に、〜。（読み手への道しるべ）"],
+   ["Second, ~ .","第二に、〜。"],
+   ["This is because ~ .","なぜなら〜だからです。（becauseで理由をつなぐ）"],
+   ["~ because it is useful.","〜、なぜなら便利だからです。"]]},
+ {sec:"具体例を足す（理由をくわしく）", items:[
+   ["For example, ~ .","たとえば、〜。"],
+   ["For instance, ~ .","たとえば、〜。（言い換え）"],
+   ["such as soccer and baseball","サッカーや野球のような"],
+   ["In my case, ~ .","私の場合は、〜。（具体例として自分の経験）"]]},
+ {sec:"結論でしめる（構成のゴール）", items:[
+   ["Therefore, ~ .","したがって、〜。"],
+   ["For these reasons, I think ~ .","これらの理由から、〜だと思います。"],
+   ["That is why ~ is important.","だから〜は大事なのです。"]]},
+ {sec:"Eメールの質問を作る", items:[
+   ["When is the event?","イベントはいつですか？"],
+   ["Where will it be held?","どこで開かれますか？"],
+   ["How many people will come?","何人来ますか？"],
+   ["What will you do there?","そこで何をしますか？"],
+   ["How long does it take?","どれくらい時間がかかりますか？"]]},
+ {sec:"大文字のルール", items:[
+   ["I think so.","文のはじめは大文字"],
+   ["I am a student.","「I（私）」はいつも大文字"],
+   ["English / Japan / Monday","言葉・国・曜日の名前は大文字"],
+   ["Alex / Tokyo","人の名前・場所の名前は大文字"],
+   ["students, school, book","ふつうの単語は文の途中では小文字"]]}
+];
+
+var PROPER = {english:"English",japan:"Japan",japanese:"Japanese",america:"America",american:"American",
+  tokyo:"Tokyo",alex:"Alex",monday:"Monday",tuesday:"Tuesday",wednesday:"Wednesday",thursday:"Thursday",
+  friday:"Friday",saturday:"Saturday",sunday:"Sunday",january:"January",february:"February",march:"March",
+  april:"April",may:"May",june:"June",july:"July",august:"August",september:"September",october:"October",
+  november:"November",december:"December",mexico:"Mexico",spanish:"Spanish",christmas:"Christmas"};
+var MISSPELL = {becouse:"because",becuase:"because",enviroment:"environment",goverment:"government",
+  peple:"people",freind:"friend",freinds:"friends",studing:"studying",diffrent:"different",
+  importent:"important",usefull:"useful",happend:"happened",writting:"writing",comming:"coming",
+  libary:"library",schol:"school",techer:"teacher",studens:"students",childrens:"children",
+  tommorow:"tomorrow",everyday:"every day（毎日、の意味なら）",alot:"a lot",wich:"which",
+  thier:"their",recieve:"receive",beleive:"believe",exersise:"exercise",excercise:"exercise",
+  practise:"practice",bicycel:"bicycle",restarant:"restaurant",delicous:"delicious",
+  beutiful:"beautiful",intresting:"interesting",favarite:"favorite",favourite:"favorite",
+  languge:"language",knowlage:"knowledge",soccor:"soccer",fooball:"football",computor:"computer",
+  famiry:"family",broter:"brother",siter:"sister",moter:"mother",fater:"father",healty:"healthy",
+  helth:"health",contry:"country",contries:"countries",cultuer:"culture",futuer:"future",
+  onlne:"online",shoppng:"shopping",festval:"festival",weeknd:"weekend",libraly:"library"};
+
+/* ================= state ================= */
+var KEY = "eikenSakubunQuestV1";
+var state = {xp:0, blocks:0, done:{}, history:[]};
+try{
+  var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+  if(saved && typeof saved === "object"){
+    state.xp = saved.xp|0; state.blocks = saved.blocks|0;
+    state.done = saved.done || {}; state.history = Array.isArray(saved.history) ? saved.history : [];
+  }
+}catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+
+/* ================= pixel icons ================= */
+function px(rows, colors){
+  var h = rows.length, w = rows[0].length, out = '<svg viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges" aria-hidden="true">';
+  for(var y=0;y<h;y++) for(var x=0;x<w;x++){ var c = colors[rows[y][x]]; if(c) out += '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+c+'"/>'; }
+  return out + "</svg>";
+}
+var ICONS = {
+ heart: px([".XX...XX.","XXXX.XXXX","XXXXXXXXX","XXXXXXXXX",".XXXXXXX.","..XXXXX..","...XXX...","....X...."], {X:"#e23b3b"}),
+ heartHalf: px([".XX...XX.","XXXX.XXXX","XXXX.....","XXXX.....",".XXX.....","..XX.....","...X.....","....X...."], {X:"#e23b3b"}),
+ drum: px(["....XXXX.","...XOOOOX","..XOOOOOX",".XOOOOOX.","XOOOOX..","XOOOX...",".XX.X....","..X..XX.."], {X:"#7a4a22",O:"#c47b3a"}),
+ pick: px([".XXXXXXXX","XX......X","X..XX....","....XX...",".....XX..","......XX.",".......XX","........X"], {X:"#9adbe8"}),
+ axe: px(["..XXXX...",".XXXXXX..",".XXXXX...","..XXXX...","...XX....","...XX....","...XX....","...XX...."], {X:"#b07a45"}),
+ torch: px(["...XX....","..XYYX...","..XYYX...","...XX....","...BB....","...BB....","...BB....","...BB...."], {X:"#ffb02e",Y:"#fff3a0",B:"#5f3c20"}),
+ chest: px(["XXXXXXXXX","XBBBBBBBX","XBBXXXBBX","XXXXXXXXX","XBBBBBBBX","XBBBBBBBX","XBBBBBBBX","XXXXXXXXX"], {X:"#4e3013",B:"#a9743f"}),
+ book: px([".XXXXXX..","XRRRRRRX.","XRWWWWWX.","XRWWWWWX.","XRWWWWWX.","XRWWWWWX.","XRRRRRRX.",".XXXXXX.."], {X:"#5f1a17",R:"#b23a35",W:"#fff8e6"}),
+ apple: px(["....G....","...GG....",".XXXXXX..","XXXXXXXX.","XXXXXXXX.","XXXXXXXX.",".XXXXXX..","..X..X..."], {X:"#d64541",G:"#3e7a26"}),
+ block: px(["XXXXXXXXX","XGGGGGGGX","XGGGGGGGX","XDDDDDDDX","XDDdDDdDX","XDDDDDDDX","XdDDdDDDX","XXXXXXXXX"], {X:"#2c1c0d",G:"#6abe30",D:"#8a5a33",d:"#6f4525"}),
+ map: px(["XXXXXXXXX","XWWWGWWWX","XWWGGWWWX","XWGWWWBWX","XWWWWBBWX","XWWBWWWWX","XWWWWWWWX","XXXXXXXXX"], {X:"#8a6d3b",W:"#f2e2b8",G:"#6abe30",B:"#3b7dd8"}),
+ bed: px([".........",".........","XX.......","XWWRRRRRX","XWWRRRRRX","XXXXXXXXX","X.......X","X.......X"], {X:"#5f3c20",W:"#ffffff",R:"#b23a35"})
+};
+function renderHud(){
+  var hearts = "", i;
+  for(i=0;i<10;i++) hearts += (i<9 ? ICONS.heart : ICONS.heartHalf);
+  $("hearts").innerHTML = hearts;
+  var hunger = ""; for(i=0;i<10;i++) hunger += ICONS.drum;
+  $("hunger").innerHTML = hunger;
+  var level = Math.floor(state.xp/240)+1;
+  $("levelBadge").textContent = "Lv."+level;
+  $("xpNum").textContent = state.xp;
+  $("xpFill").style.width = ((state.xp%240)/240*100) + "%";
+  $("blockNum").textContent = state.blocks;
+  var slots = [["pick","",true],["axe",""],["torch",""],["chest",""],["book",""],["apple",""],["block",String(state.blocks)],["map",""],["bed",""]];
+  $("hotbar").innerHTML = slots.map(function(s){
+    return '<div class="slot'+(s[2]?" sel":"")+'">'+ICONS[s[0]]+(s[1]?'<span class="n">'+esc(s[1])+'</span>':"")+"</div>";
+  }).join("");
+  renderHouse();
+}
+/* house growth: stages every 16 blocks, max 144 */
+var STAGES = [
+ {at:0,  name:"まっさらな更地", msg:"クエストをクリアするとブロックが8こもらえて、家が育っていくよ。"},
+ {at:8,  name:"土台ができた！", msg:"石の土台ができたよ。次は床を張ろう。"},
+ {at:24, name:"床が張れた！", msg:"木の床ができたよ。次は壁を積もう。"},
+ {at:40, name:"壁が立った！", msg:"壁が立って家らしくなってきたよ。次は窓とドア。"},
+ {at:56, name:"窓とドアがついた！", msg:"明かりが入るようになったよ。次は屋根。"},
+ {at:72, name:"屋根がかかった！", msg:"雨でも安心。次は煙突とたいまつ。"},
+ {at:88, name:"煙突とたいまつ", msg:"暖かそうな家になってきたよ。次は庭づくり。"},
+ {at:104,name:"庭ができた！", msg:"花と木のある庭ができたよ。次は2階に挑戦。"},
+ {at:120,name:"2階ができた！", msg:"大きな家になってきたよ。あと少しで完成。"},
+ {at:136,name:"立派なお城ハウス完成！", msg:"全クエスト制覇レベルの立派な家だよ。復習クエストでさらに飾ろう。"}
+];
+function stageIndex(){ var idx=0; STAGES.forEach(function(s,i){ if(state.blocks>=s.at) idx=i; }); return idx; }
+function renderHouse(){
+  var idx = stageIndex(), st = STAGES[idx];
+  $("houseTitle").textContent = st.name;
+  $("houseMsg").textContent = st.msg + (idx<STAGES.length-1 ? "（次の段階まであと "+(STAGES[idx+1].at-state.blocks)+" ブロック）" : "");
+  $("stageTrack").innerHTML = STAGES.map(function(s,i){ return '<span class="'+(i<=idx?"on":"")+'"></span>'; }).join("");
+  var b = state.blocks, g = "";
+  g += '<rect x="0" y="196" width="360" height="14" fill="#5d9c3f"/><rect x="0" y="210" width="360" height="20" fill="#8a5a33"/>';
+  g += '<rect x="18" y="30" width="44" height="16" fill="#fff" opacity=".9"/><rect x="288" y="20" width="52" height="16" fill="#fff" opacity=".9"/>';
+  g += '<rect x="312" y="52" width="34" height="34" fill="#ffe95e"/>';
+  if(b>=8)  g += '<rect x="96" y="178" width="168" height="20" fill="#7d7d7d"/><rect x="96" y="178" width="168" height="6" fill="#9a9a9a"/>';
+  if(b>=24) g += '<rect x="104" y="164" width="152" height="16" fill="#b07a45"/><rect x="104" y="164" width="152" height="5" fill="#c48c52"/>';
+  if(b>=40) g += '<rect x="112" y="96" width="136" height="70" fill="#c9a06a"/><rect x="112" y="96" width="136" height="8" fill="#b07a45"/><rect x="112" y="128" width="136" height="6" fill="#b07a45"/>';
+  if(b>=56) g += '<rect x="128" y="112" width="34" height="34" fill="#bfe6ff" stroke="#4e3013" stroke-width="4"/><rect x="196" y="112" width="36" height="54" fill="#5f3c20"/><rect x="222" y="136" width="7" height="7" fill="#f7c948"/>';
+  if(b>=72) g += '<rect x="96" y="78" width="168" height="20" fill="#7a4a22"/><rect x="116" y="58" width="128" height="22" fill="#8a5a33"/>';
+  if(b>=88) g += '<rect x="216" y="30" width="24" height="32" fill="#7d7d7d"/><rect x="222" y="14" width="12" height="12" fill="#fff" opacity=".85"/>'
+               + '<rect x="88" y="150" width="8" height="34" fill="#5f3c20"/><rect x="83" y="132" width="18" height="20" fill="#ffb02e"/>'
+               + '<rect x="264" y="150" width="8" height="34" fill="#5f3c20"/><rect x="259" y="132" width="18" height="20" fill="#ffb02e"/>';
+  if(b>=104) g += '<rect x="40" y="140" width="14" height="56" fill="#5f3c20"/><rect x="12" y="84" width="70" height="62" fill="#3e7a26"/><rect x="26" y="100" width="12" height="12" fill="#d64541"/><rect x="54" y="122" width="12" height="12" fill="#d64541"/>'
+                + '<rect x="292" y="182" width="7" height="14" fill="#2f611c"/><rect x="285" y="170" width="21" height="14" fill="#ff7eb6"/>'
+                + '<rect x="322" y="184" width="7" height="12" fill="#2f611c"/><rect x="315" y="172" width="21" height="14" fill="#f7c948"/>';
+  if(b>=120) g += '<rect x="132" y="22" width="96" height="38" fill="#c9a06a"/><rect x="124" y="8" width="112" height="16" fill="#7a4a22"/><rect x="166" y="30" width="28" height="26" fill="#bfe6ff" stroke="#4e3013" stroke-width="4"/>';
+  if(b>=136) g += '<rect x="172" y="-2" width="6" height="14" fill="#5f3c20"/><rect x="178" y="-2" width="30" height="14" fill="#d64541"/>'
+                + '<rect x="104" y="186" width="152" height="8" fill="#f7c948"/>';
+  $("houseSvg").innerHTML = g;
+}
+
+/* ================= tabs ================= */
+document.querySelectorAll(".tab").forEach(function(tab){
+  tab.addEventListener("click", function(){
+    document.querySelectorAll(".tab").forEach(function(t){ t.setAttribute("aria-selected", t===tab ? "true":"false"); });
+    ["quests","history","phrases","rules"].forEach(function(name){
+      $("tab-"+name).classList.toggle("hidden", name!==tab.dataset.tab);
+    });
+    if(tab.dataset.tab==="history") renderHistory();
+  });
+});
+
+/* ================= quest map ================= */
+function questCard(q, kind, num){
+  var done = state.done[q.id];
+  var meta = kind==="essay"
+    ? "練習の目標 "+q.target[0]+"〜"+q.target[1]+"語 ／ 本番は50〜60語"
+    : "練習の目標 "+q.target[0]+"〜"+q.target[1]+"語 ／ 本番は40〜50語";
+  var sub = kind==="essay" ? q.q : q.mailJp;
+  return '<article class="quest"><div class="qtop"><span class="qnum">QUEST '+num+'</span>'
+    + (done ? '<span class="done-badge">クリア済み ×'+done+'</span>' : "")
+    + '</div><h4>'+esc(q.title)+'</h4><p class="qen">'+esc(sub)+'</p><p class="meta">'+meta+'</p>'
+    + '<button class="btn" type="button" data-start="'+q.id+'">'+(done?"もう一度挑戦":"クエスト開始")+'</button></article>';
+}
+function renderMap(){
+  var html = "";
+  WORLDS.forEach(function(w, wi){
+    var items = [];
+    ESSAYS.forEach(function(q,i){ if(q.world===wi) items.push(questCard(q,"essay",i+1)); });
+    EMAILS.forEach(function(q,i){ if(q.world===wi) items.push(questCard(q,"email","M"+(i+1))); });
+    html += '<div class="world"><div class="world-head '+w.cls+'"><span class="wicon">'+ICONS.map+'</span><div><h3>'+esc(w.name)+'</h3><p>'+esc(w.desc)+'</p></div></div>'
+      + '<div class="quest-grid">'+items.join("")+'</div></div>';
+  });
+  $("questMap").innerHTML = html;
+  $("questMap").querySelectorAll("[data-start]").forEach(function(btn){
+    btn.addEventListener("click", function(){ startQuest(btn.dataset.start); });
+  });
+}
+
+/* ================= phrases ================= */
+function renderPhrases(){
+  $("phraseBook").innerHTML = PHRASES.map(function(sec){
+    return '<div class="phrase-sec"><h3>'+esc(sec.sec)+'</h3><div class="phrase-cards">'
+      + sec.items.map(function(it){
+          return '<button type="button" class="phrase-card" data-copy="'+esc(it[0])+'"><span class="pen">'+esc(it[0])+'</span><span class="pjp">'+esc(it[1])+'</span></button>';
+        }).join("") + "</div></div>";
+  }).join("");
+  $("phraseBook").querySelectorAll("[data-copy]").forEach(function(card){
+    card.addEventListener("click", function(){
+      var text = card.dataset.copy, jp = card.querySelector(".pjp"), orig = jp.textContent;
+      function done(){ jp.textContent = "コピーしたよ！"; setTimeout(function(){ jp.textContent = orig; }, 1400); }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, function(){});
+      }
+    });
+  });
+}
+
+/* ================= history ================= */
+function fmtDate(iso){
+  var d = new Date(iso);
+  return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+}
+function renderHistory(){
+  var box = $("historyList");
+  if(!state.history.length){
+    box.innerHTML = '<div class="empty-box">まだ履歴がないよ。<br>クエストをクリアすると、書いた作文がここに残るよ。</div>';
+    return;
+  }
+  box.innerHTML = state.history.map(function(h, i){
+    return '<article class="hist-item"><div class="htop"><h4>'+esc(h.title)+'</h4>'
+      + '<button class="btn danger small" type="button" data-del="'+i+'">この履歴を消す</button></div>'
+      + '<p class="hmeta">'+fmtDate(h.at)+' ／ '+(h.kind==="essay"?"英作文":"Eメール")+' ／ '+h.words+'語 ／ 大文字ミス '+h.capCount+'か所</p>'
+      + '<div class="htext">'+esc(h.text)+'</div>'
+      + '<details><summary>観点別フィードバックを見る</summary><div class="hfb">'
+      + h.feedback.map(function(f){ return "<p><strong>"+esc(f.name)+"："+esc(f.status)+"</strong><br>"+esc(f.detail)+"</p>"; }).join("")
+      + '</div></details></article>';
+  }).join("");
+  box.querySelectorAll("[data-del]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if(btn.dataset.armed !== "1"){ btn.dataset.armed = "1"; btn.textContent = "本当に消す？もう一度タップ"; return; }
+      state.history.splice(Number(btn.dataset.del),1); save(); renderHistory();
+    });
+  });
+}
+$("clearHistBtn").addEventListener("click", function(){
+  if(!state.history.length) return;
+  var btn = $("clearHistBtn");
+  if(btn.dataset.armed !== "1"){
+    btn.dataset.armed = "1"; btn.textContent = "本当に全部消す？（XP・ブロックは残るよ）もう一度タップ";
+    setTimeout(function(){ btn.dataset.armed=""; btn.textContent="履歴を全部消す"; }, 4000);
+    return;
+  }
+  btn.dataset.armed = ""; btn.textContent = "履歴を全部消す";
+  state.history = []; save(); renderHistory();
+});
+$("exportBtn").addEventListener("click", function(){
+  if(!state.history.length){
+    var eb = $("exportBtn"); eb.textContent = "まだ履歴がないよ";
+    setTimeout(function(){ eb.textContent = "履歴をテキストで保存"; }, 1800);
+    return;
+  }
+  var lines = ["英検準2級 作文クエスト 履歴", ""];
+  state.history.forEach(function(h){
+    lines.push("---- "+fmtDate(h.at)+" "+h.title+"（"+(h.kind==="essay"?"英作文":"Eメール")+"・"+h.words+"語・大文字ミス"+h.capCount+"か所）");
+    lines.push(h.text); lines.push("");
+    h.feedback.forEach(function(f){ lines.push("["+f.name+"] "+f.status+" - "+f.detail); });
+    lines.push("");
+  });
+  var blob = new Blob([lines.join("\n")], {type:"text/plain;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "sakubun-history.txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+});
+
+/* ================= text analysis ================= */
+function wordList(text){ return text.match(/[A-Za-z]+(?:['’][A-Za-z]+)?/g) || []; }
+function sentencesOf(text){
+  return text.replace(/\s+/g," ").trim().split(/(?<=[.!?])\s+/).filter(function(s){ return /[A-Za-z]/.test(s); });
+}
+/* capital issues: {word, index(word position), kind, message, fixed} */
+function capitalIssues(text){
+  var issues = [], tokens = [], m, re = /[A-Za-z]+(?:['’][A-Za-z]+)?/g;
+  while((m = re.exec(text)) !== null) tokens.push({word:m[0], at:m.index});
+  tokens.forEach(function(tok, i){
+    var w = tok.word, lower = w.toLowerCase();
+    var before = text.slice(0, tok.at).replace(/\s+$/,"");
+    var sentenceStart = before === "" || /[.!?]["')\]]?$/.test(before) || /\n\s*$/.test(text.slice(0,tok.at));
+    if(lower === "i" && w !== "I"){
+      issues.push({word:w, pos:i, kind:"i", message:"「I（私）」はいつも大文字だよ", fixed:"I"});
+    } else if(PROPER[lower] && w !== PROPER[lower]){
+      issues.push({word:w, pos:i, kind:"proper", message:"「"+PROPER[lower]+"」は名前なので大文字で始めるよ", fixed:PROPER[lower]});
+    } else if(sentenceStart && /^[a-z]/.test(w)){
+      issues.push({word:w, pos:i, kind:"start", message:"文のはじめ「"+w+"」は大文字にしよう", fixed:w.charAt(0).toUpperCase()+w.slice(1)});
+    } else if(!sentenceStart && /^[A-Z][a-z]/.test(w) && !PROPER[lower]){
+      issues.push({word:w, pos:i, kind:"unneeded", message:"文の途中の「"+w+"」は小文字でOKだよ", fixed:lower});
+    }
+  });
+  return issues;
+}
+function fixCapitals(text){
+  var issues = capitalIssues(text);
+  if(!issues.length) return text;
+  var byPos = {}; issues.forEach(function(it){ byPos[it.pos] = it.fixed; });
+  var i = -1;
+  return text.replace(/[A-Za-z]+(?:['’][A-Za-z]+)?/g, function(w){
+    i++; return byPos[i] !== undefined ? byPos[i] : w;
+  });
+}
+function spellingSuspects(text){
+  var found = [], seen = {};
+  wordList(text).forEach(function(w){
+    var lower = w.toLowerCase();
+    if(MISSPELL[lower] && !seen[lower]){ seen[lower]=1; found.push({word:w, hint:MISSPELL[lower]}); }
+    else if(!seen[lower] && /(.)\1\1/.test(lower)){ seen[lower]=1; found.push({word:w, hint:"同じ文字が3つ続いているよ"}); }
+  });
+  return found;
+}
+function incompleteSentences(text){
+  var out = [];
+  sentencesOf(text).forEach(function(s){
+    var clean = s.trim();
+    if(/^because\b/i.test(clean) && !/,/.test(clean)) out.push(clean);
+    else if(wordList(clean).length > 0 && wordList(clean).length <= 2 && !/^(yes|no|thanks|thank you|see you)/i.test(clean)) out.push(clean);
+  });
+  return out;
+}
+function grammarSuspects(text){
+  var out = [];
+  if(/\bI (is|are|was|were)\b/.test(text)) out.push("「I is / I are」は間違いやすいよ。I am / I was を使おう");
+  if(/\b(he|she|it) (go|play|like|have|study|watch|read|eat|make)\b/i.test(text)) out.push("he / she / it の後は動詞に s がつくことが多いよ（例：he goes）");
+  if(/\bmore (better|easier|faster)\b/i.test(text)) out.push("better / easier には more をつけないよ");
+  if(/\bpeoples\b/i.test(text)) out.push("people はすでに複数形だよ");
+  if(/\bchilds\b/i.test(text)) out.push("child の複数形は children だよ");
+  if(/\bWhat you\b/.test(text)) out.push("質問文は What do you ~ ? の形にしよう");
+  if(/\bWhere you\b/.test(text)) out.push("質問文は Where do you ~ ? の形にしよう");
+  if(/\bWhen you\b/.test(text) && /\?/.test(text)) out.push("質問文は When do you ~ ? の形にしよう");
+  return out;
+}
+function item(ok, text, tip){ return {ok:!!ok, text:text, tip: ok ? "" : (tip||"")}; }
+
+function analyze(text, quest, kind){
+  var words = wordList(text), wc = words.length;
+  var caps = capitalIssues(text), spells = spellingSuspects(text);
+  var inc = incompleteSentences(text), gram = grammarSuspects(text);
+  var sents = sentencesOf(text);
+  var trimmed = text.trim();
+  var endsPeriod = /[.!?]["')\]]?$/.test(trimmed);
+  var inTarget = wc >= quest.target[0] && wc <= quest.target[1];
+  var examRange = kind === "essay" ? [50,60] : [40,50];
+  var criteria = [];
+
+  if(kind === "essay"){
+    var hasOpinion = /\b(I think|I do not think|I don't think|In my opinion|I agree|I disagree|I believe)\b/i.test(text);
+    var hasFirst = /\bFirst\b/.test(text), hasSecond = /\bSecond\b/.test(text);
+    var hasExample = /\b(For example|For instance|such as)\b/i.test(text);
+    var hasConclusion = /\b(Therefore|For these reasons|That is why|In conclusion)\b/i.test(text);
+    var vocabUsed = quest.vocab.filter(function(v){ return new RegExp("\\b"+v+"\\b","i").test(text); });
+    criteria.push({name:"内容", items:[
+      item(hasOpinion, "意見が書けている（I think ~）", "最初に I think ~ で意見を1つ決めよう"),
+      item(hasFirst && hasSecond, "理由が2つある（First / Second が目印）", "理由を2つ書こう。First, ~. Second, ~. と分けると伝わりやすいよ"),
+      item(hasExample, "具体例や説明がある（For example / such as）", "理由に For example, ~ と具体例を足すと、内容がくわしくなるよ"),
+      item(inTarget, "語数が練習の目標（"+quest.target[0]+"〜"+quest.target[1]+"語）に入っている：今 "+wc+"語",
+        wc < quest.target[0] ? "もう少し書こう。具体例を1文足すのがおすすめ" : "長すぎるよ。本番は50〜60語。短くまとめよう")
+    ]});
+    criteria.push({name:"構成", items:[
+      item(hasFirst && hasSecond, "First / Second の道しるべがある", "First / Second は必須ではないけど、読み手への道しるべになるよ"),
+      item(hasConclusion, "結論でしめている（Therefore / For these reasons）", "最後に Therefore, ~ で意見をもう一度言おう"),
+      item(sents.length >= 4, "文が4つ以上ある：今 "+sents.length+"文", "意見・理由1・理由2・結論で4文が基本の形だよ")
+    ]});
+    criteria.push({name:"語彙", items:[
+      item(spells.length===0, spells.length===0 ? "つづりの怪しい単語は見つからなかった"
+        : "つづりを確認してみよう：" + spells.map(function(s){return s.word+" → "+s.hint;}).join("、"),
+        "模範解答と見比べて、つづりを確かめよう（断定ではない目安だよ）"),
+      item(vocabUsed.length>0, "テーマの単語を使っている"+(vocabUsed.length?"（"+vocabUsed.join(", ")+"）":""),
+        "テーマの単語（"+quest.vocab.join(" / ")+"）を使うと伝わりやすいよ")
+    ]});
+    criteria.push({name:"文法", items:[
+      item(caps.length===0, caps.length===0 ? "大文字・小文字はバッチリ" : "大文字・小文字のミスが "+caps.length+"か所ある",
+        caps.slice(0,3).map(function(c){return c.message;}).join("／")),
+      item(endsPeriod && trimmed.length>0, "文の終わりにピリオドがある", "文の終わりには . をつけよう"),
+      item(inc.length===0, inc.length===0 ? "不完全な文は見つからなかった" : "不完全な文かも：「"+inc[0]+"」",
+        "Because ~. だけの文は不完全だよ。主文とつなげよう（例：I like it because it is fun.）"),
+      item(gram.length===0, gram.length===0 ? "よくある文法ミスは見つからなかった" : gram[0], gram.slice(1).join("／"))
+    ]});
+  } else {
+    var qmarks = (text.match(/\?/g) || []).length;
+    var hasGreeting = /\b(Dear|Hi|Hello|Thanks|Thank you)\b/i.test(text);
+    var topicUsed = new RegExp("\\b"+quest.topic+"\\b","i").test(text);
+    criteria.push({name:"内容", items:[
+      item(hasGreeting, "あいさつ・お礼がある（Dear Alex, / Thanks for your email.）", "最初に Dear Alex, Thanks for your email. と書こう"),
+      item(sents.length >= 3, "Alexの質問への答えが書けている（文が3つ以上）", "まずAlexの質問に答える文を書こう"),
+      item(qmarks >= 2, "質問が2つある（? が "+qmarks+"こ）", "下線部について、? で終わる質問を2つ書こう"),
+      item(inTarget, "語数が練習の目標（"+quest.target[0]+"〜"+quest.target[1]+"語）に入っている：今 "+wc+"語",
+        wc < quest.target[0] ? "もう少し書こう。答えに理由を1文足そう" : "長すぎるよ。本番は40〜50語が目安だよ")
+    ]});
+    criteria.push({name:"語彙", items:[
+      item(spells.length===0, spells.length===0 ? "つづりの怪しい単語は見つからなかった"
+        : "つづりを確認してみよう：" + spells.map(function(s){return s.word+" → "+s.hint;}).join("、"),
+        "模範解答と見比べて、つづりを確かめよう（断定ではない目安だよ）"),
+      item(topicUsed, "下線部の話題（"+quest.topic+"）に触れている", "質問の中で下線部の話題の単語を使うと伝わりやすいよ")
+    ]});
+    criteria.push({name:"文法", items:[
+      item(caps.length===0, caps.length===0 ? "大文字・小文字はバッチリ" : "大文字・小文字のミスが "+caps.length+"か所ある",
+        caps.slice(0,3).map(function(c){return c.message;}).join("／")),
+      item(endsPeriod && trimmed.length>0, "文の終わりに . や ? がある", "文の終わりには . 質問の終わりには ? をつけよう"),
+      item(inc.length===0, inc.length===0 ? "不完全な文は見つからなかった" : "不完全な文かも：「"+inc[0]+"」",
+        "Because ~. だけの文は不完全だよ。主文とつなげよう"),
+      item(gram.length===0, gram.length===0 ? "よくある文法ミスは見つからなかった" : gram[0], gram.slice(1).join("／"))
+    ]});
+  }
+  return {words:wc, caps:caps, spells:spells, incomplete:inc, criteria:criteria,
+          inTarget:inTarget, examRange:examRange, sentences:sents.length};
+}
+function criterionStatus(c){
+  var okCount = c.items.filter(function(i){return i.ok;}).length;
+  return okCount === c.items.length ? "できてる" : "もう少し";
+}
+function criterionNext(c){
+  var ng = c.items.filter(function(i){return !i.ok;})[0];
+  if(!ng) return "この観点はバッチリ。この調子！";
+  return "次の一手：" + (ng.tip || ng.text);
+}
+function highlightCaps(text, caps){
+  var badPos = {}; caps.forEach(function(c){ badPos[c.pos] = true; });
+  var i = -1, out = "", last = 0, m, re = /[A-Za-z]+(?:['’][A-Za-z]+)?/g;
+  while((m = re.exec(text)) !== null){
+    i++;
+    out += esc(text.slice(last, m.index));
+    out += badPos[i] ? '<span class="bad">'+esc(m[0])+"</span>" : esc(m[0]);
+    last = m.index + m[0].length;
+  }
+  out += esc(text.slice(last));
+  return out;
+}
+
+/* ================= quest flow ================= */
+var cur = null;
+function findQuest(id){
+  var q = ESSAYS.filter(function(x){return x.id===id;})[0];
+  if(q) return {quest:q, kind:"essay"};
+  q = EMAILS.filter(function(x){return x.id===id;})[0];
+  return {quest:q, kind:"email"};
+}
+function startQuest(id){
+  var f = findQuest(id);
+  cur = {quest:f.quest, kind:f.kind, step:0, side:null, reasons:[], answer:null, questions:[],
+         pool:[], placed:[], draft:""};
+  $("homeView").classList.add("hidden");
+  $("flowView").classList.remove("hidden");
+  renderStep();
+  window.scrollTo(0,0);
+}
+function exitQuest(){
+  cur = null;
+  $("flowView").classList.add("hidden");
+  $("flowView").innerHTML = "";
+  $("homeView").classList.remove("hidden");
+  renderHud(); renderMap();
+  window.scrollTo(0,0);
+}
+function stepNames(){
+  return cur.kind === "essay"
+    ? ["1 意見を決める","2 理由を掘る","3 文を並べる","4 キーボードで書く"]
+    : ["1 質問に答える","2 質問を作る","3 キーボードで書く"];
+}
+function flowShell(inner){
+  var q = cur.quest;
+  var head = cur.kind === "essay"
+    ? '<p class="fq">'+esc(q.q)+'</p><p class="fjp">'+esc(q.qjp)+'　練習の目標 '+q.target[0]+'〜'+q.target[1]+'語（本番は50〜60語）</p>'
+    : '<p class="fq">Eメールクエスト：'+esc(q.title)+'</p><p class="fjp">練習の目標 '+q.target[0]+'〜'+q.target[1]+'語（本番は40〜50語）</p>';
+  var steps = stepNames().map(function(s,i){
+    var cls = i === cur.step ? "now" : (i < cur.step ? "fin" : "");
+    return '<div class="step '+cls+'">'+esc(s)+"</div>";
+  }).join("");
+  $("flowView").innerHTML =
+    '<div class="flow-head">'+head+'</div><div class="steps">'+steps+'</div>' + inner;
+}
+function navHtml(backLabel, nextLabel, nextDisabled){
+  return '<div class="flow-nav"><button class="btn sub" type="button" id="navBack">'+esc(backLabel)+'</button>'
+    + (nextLabel ? '<button class="btn" type="button" id="navNext" '+(nextDisabled?"disabled":"")+'>'+esc(nextLabel)+'</button>' : "")
+    + "</div>";
+}
+function renderStep(){
+  if(cur.kind === "essay"){
+    if(cur.step===0) renderOpinion();
+    else if(cur.step===1) renderReasons();
+    else if(cur.step===2) renderOrder();
+    else renderWrite();
+  } else {
+    if(cur.step===0) renderMailAnswer();
+    else if(cur.step===1) renderMailQuestions();
+    else renderWrite();
+  }
+  window.scrollTo(0,0);
+}
+function bindNav(backFn, nextFn){
+  var b = $("navBack"), n = $("navNext");
+  if(b) b.addEventListener("click", backFn);
+  if(n && nextFn) n.addEventListener("click", nextFn);
+}
+
+/* --- essay step 1: opinion --- */
+function renderOpinion(){
+  var q = cur.quest;
+  flowShell(
+    '<div class="step-card"><span class="tag">内容の練習</span>'
+    + '<h3>意見を1つ決めよう</h3>'
+    + '<p class="guide">英作文は「意見＋理由2つ」。意見は1つに絞るのが公式のポイントだよ。どちらでも正解はないから、自分が理由を言いやすい方を選ぼう。</p>'
+    + '<div class="choice-grid">'
+    + '<button type="button" class="choice'+(cur.side==="agree"?" picked":"")+'" data-side="agree"><span class="cen">'+esc(q.agree)+'</span><span class="cjp">'+esc(q.agreeJp)+'</span></button>'
+    + '<button type="button" class="choice'+(cur.side==="disagree"?" picked":"")+'" data-side="disagree"><span class="cen">'+esc(q.disagree)+'</span><span class="cjp">'+esc(q.disagreeJp)+'</span></button>'
+    + '</div>'
+    + navHtml("マップにもどる","次へ：理由を掘る", !cur.side)
+    + "</div>"
+  );
+  $("flowView").querySelectorAll("[data-side]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if(cur.side !== btn.dataset.side){ cur.reasons = []; cur.placed = []; }
+      cur.side = btn.dataset.side; renderOpinion();
+    });
+  });
+  bindNav(exitQuest, function(){ cur.step=1; renderStep(); });
+}
+
+/* --- essay step 2: mine reason cards --- */
+function reasonPool(){
+  var q = cur.quest;
+  var good = (cur.side==="agree" ? q.reasonsA : q.reasonsD).map(function(r){
+    return {card:r[0], jp:r[1], sent:r[2], ok:true};
+  });
+  var opp = (cur.side==="agree" ? q.reasonsD : q.reasonsA).slice(0,2).map(function(r){
+    return {card:r[0], jp:r[1], sent:r[2], ok:false,
+      why:"これは反対側の意見の理由だよ。意見は1つに絞って、反対側の理由は書かないのが公式のポイント。自分の意見に合う理由を掘ろう。"};
+  });
+  var personal = [{card:q.personal[0], jp:q.personal[1], sent:"", ok:false,
+    why:"自分の経験や好き嫌いだけの理由は、減点対象になり得るよ。「一般的な理由」を選んで、具体例として自分の経験を足す形にしよう。"}];
+  return shuffle(good.concat(opp, personal));
+}
+function renderReasons(){
+  if(!cur.pool.length || cur.poolSide !== cur.side){ cur.pool = reasonPool(); cur.poolSide = cur.side; }
+  var cards = cur.pool.map(function(r, i){
+    var picked = cur.reasons.indexOf(i) >= 0;
+    return '<button type="button" class="choice'+(picked?" picked":"")+'" data-reason="'+i+'">'
+      + '<span class="cen">'+(picked?"掘れた！ ":"")+esc(r.card)+'</span><span class="cjp">'+esc(r.jp)+"</span></button>";
+  }).join("");
+  flowShell(
+    '<div class="step-card"><span class="tag">内容の練習</span>'
+    + '<h3>理由ブロックを2つ掘ろう</h3>'
+    + '<p class="guide">自分の意見「'+esc(cur.side==="agree"?cur.quest.agreeJp:cur.quest.disagreeJp)+'」に合う理由を2つ選ぼう。理由は「便利だから」で終わらせず、説明まで言えるものが強いよ。</p>'
+    + '<p class="mine-count">掘れた理由：'+cur.reasons.length+' / 2</p>'
+    + '<div class="choice-grid">'+cards+'</div>'
+    + '<div class="feedback" id="reasonFb" role="status"></div>'
+    + navHtml("意見にもどる","次へ：文を並べる", cur.reasons.length!==2)
+    + "</div>"
+  );
+  $("flowView").querySelectorAll("[data-reason]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var i = Number(btn.dataset.reason), r = cur.pool[i], fb = $("reasonFb");
+      var at = cur.reasons.indexOf(i);
+      if(at >= 0){ cur.reasons.splice(at,1); renderReasons(); return; }
+      if(!r.ok){
+        btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+        fb.textContent = r.why; fb.className = "feedback show";
+        return;
+      }
+      if(cur.reasons.length >= 2){
+        fb.textContent = "理由は2つまでだよ。変えたいときは、掘れた理由をもう一度タップして戻そう。";
+        fb.className = "feedback show"; return;
+      }
+      cur.reasons.push(i); renderReasons();
+    });
+  });
+  bindNav(function(){ cur.step=0; renderStep(); }, function(){ cur.step=2; cur.placed=[]; renderStep(); });
+}
+
+/* --- essay step 3: order sentence blocks --- */
+function orderBlocks(){
+  var q = cur.quest;
+  var r1 = cur.pool[cur.reasons[0]], r2 = cur.pool[cur.reasons[1]];
+  function withPrefix(prefix, sent){
+    var body = sent.charAt(0).toLowerCase() + sent.slice(1);
+    if(/^i\s/.test(body)) body = "I" + body.slice(1);
+    return prefix + ", " + body;
+  }
+  return [
+    {text: cur.side==="agree" ? q.agree : q.disagree, role:"意見"},
+    {text: withPrefix("First", r1.sent), role:"理由1"},
+    {text: withPrefix("Second", r2.sent), role:"理由2"},
+    {text: cur.side==="agree" ? "Therefore, I agree with this idea." : "Therefore, I do not agree with this idea.", role:"結論"}
+  ];
+}
+function renderOrder(){
+  if(!cur.orderPool){ cur.orderPool = shuffle(orderBlocks().map(function(b,i){ return {text:b.text, role:b.role, id:i}; })); }
+  var placedIds = cur.placed;
+  var zone = placedIds.length
+    ? placedIds.map(function(id){
+        var b = cur.orderPool.filter(function(x){return x.id===id;})[0];
+        return '<button type="button" class="sblock placed" data-unplace="'+id+'">'+esc(b.text)+"</button>";
+      }).join("")
+    : '<p class="empty">ここに文ブロックを並べよう（タップで戻せるよ）</p>';
+  var pool = cur.orderPool.filter(function(b){ return placedIds.indexOf(b.id)<0; }).map(function(b){
+    return '<button type="button" class="sblock" data-place="'+b.id+'">'+esc(b.text)+"</button>";
+  }).join("");
+  flowShell(
+    '<div class="step-card"><span class="tag">構成の練習</span>'
+    + '<h3>文ブロックを並べよう</h3>'
+    + '<p class="guide">作文の型は「意見 → 理由1 → 理由2 → 結論」。First / Second は読み手への道しるべだよ。下のブロックを順番にタップして並べよう。</p>'
+    + '<div class="build-zone">'+zone+'</div>'
+    + '<div class="block-pool">'+pool+'</div>'
+    + '<div class="feedback" id="orderFb" role="status"></div>'
+    + '<div class="flow-nav"><button class="btn sub" type="button" id="navBack">理由にもどる</button>'
+    + '<button class="btn blue" type="button" id="orderCheck" '+(placedIds.length!==4?"disabled":"")+'>並びをチェック</button>'
+    + '<button class="btn hidden" type="button" id="navNext">次へ：キーボードで書く</button></div>'
+    + "</div>"
+  );
+  $("flowView").querySelectorAll("[data-place]").forEach(function(btn){
+    btn.addEventListener("click", function(){ cur.placed.push(Number(btn.dataset.place)); renderOrder(); });
+  });
+  $("flowView").querySelectorAll("[data-unplace]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      cur.placed = cur.placed.filter(function(id){ return id !== Number(btn.dataset.unplace); });
+      renderOrder();
+    });
+  });
+  $("navBack").addEventListener("click", function(){ cur.step=1; cur.orderPool=null; renderStep(); });
+  var check = $("orderCheck");
+  if(check) check.addEventListener("click", function(){
+    var fb = $("orderFb"), correct = cur.placed.join(",") === "0,1,2,3";
+    if(correct){
+      fb.textContent = "バッチリ！ 意見 → First（理由1）→ Second（理由2）→ Therefore（結論）の流れだね。次のステップで、この型を使って自分の言葉で書いてみよう。";
+      fb.className = "feedback show good";
+      $("navNext").classList.remove("hidden");
+    } else {
+      fb.textContent = "惜しい！ 最初は意見（I think ~）、最後は結論（Therefore, ~）だよ。First が理由1、Second が理由2の道しるべだよ。";
+      fb.className = "feedback show";
+    }
+  });
+  $("navNext").addEventListener("click", function(){ cur.step=3; renderStep(); });
+}
+
+/* --- email steps --- */
+function mailBoxHtml(){
+  var q = cur.quest;
+  return '<div class="mail-box"><p class="from">From: Alex</p>'
+    + q.mail.map(function(p){ return "<p>"+p+"</p>"; }).join("")
+    + '</div><p class="guide">'+esc(q.mailJp)+"</p>";
+}
+function renderMailAnswer(){
+  var q = cur.quest;
+  if(!cur.answerPool) cur.answerPool = shuffle(q.answers.map(function(a,i){ return {en:a[0], jp:a[1], ok:a[2], why:a[3], id:i}; }));
+  var cards = cur.answerPool.map(function(a){
+    return '<button type="button" class="choice'+(cur.answer===a.id?" picked":"")+'" data-answer="'+a.id+'">'
+      + '<span class="cen">'+esc(a.en)+'</span><span class="cjp">'+esc(a.jp)+"</span></button>";
+  }).join("");
+  flowShell(
+    '<div class="step-card"><span class="tag">内容の練習</span>'
+    + '<h3>Alexの質問に答えよう</h3>'
+    + mailBoxHtml()
+    + '<p class="guide">Alexの質問は「'+esc(q.alexQ)+'」。質問に答えることが内容のポイントだよ。自分のことに近い答えを選ぼう（本番では自分の言葉で書くよ）。</p>'
+    + '<div class="choice-grid">'+cards+'</div>'
+    + '<div class="feedback" id="ansFb" role="status"></div>'
+    + navHtml("マップにもどる","次へ：質問を作る", cur.answer===null)
+    + "</div>"
+  );
+  $("flowView").querySelectorAll("[data-answer]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var a = cur.answerPool.filter(function(x){return x.id===Number(btn.dataset.answer);})[0];
+      if(!a.ok){
+        btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+        var fb = $("ansFb"); fb.textContent = a.why; fb.className = "feedback show";
+        return;
+      }
+      cur.answer = a.id; renderMailAnswer();
+    });
+  });
+  bindNav(exitQuest, function(){ cur.step=1; renderStep(); });
+}
+function renderMailQuestions(){
+  var q = cur.quest;
+  if(!cur.qPool) cur.qPool = shuffle(q.questions.map(function(a,i){ return {en:a[0], jp:a[1], ok:a[2], why:a[3], id:i}; }));
+  var cards = cur.qPool.map(function(a){
+    var picked = cur.questions.indexOf(a.id) >= 0;
+    return '<button type="button" class="choice'+(picked?" picked":"")+'" data-question="'+a.id+'">'
+      + '<span class="cen">'+(picked?"選んだ！ ":"")+esc(a.en)+'</span><span class="cjp">'+esc(a.jp)+"</span></button>";
+  }).join("");
+  flowShell(
+    '<div class="step-card"><span class="tag">内容の練習</span>'
+    + '<h3>下線部について質問を2つ作ろう</h3>'
+    + mailBoxHtml()
+    + '<p class="guide">本番のEメールでは、下線部について具体的な質問を2つ書くよ。When（いつ）・Where（どこ）・How many（いくつ）などで聞くと具体的になるよ。</p>'
+    + '<p class="mine-count">選んだ質問：'+cur.questions.length+' / 2</p>'
+    + '<div class="choice-grid">'+cards+'</div>'
+    + '<div class="feedback" id="qFb" role="status"></div>'
+    + navHtml("答えにもどる","次へ：キーボードで書く", cur.questions.length!==2)
+    + "</div>"
+  );
+  $("flowView").querySelectorAll("[data-question]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var a = cur.qPool.filter(function(x){return x.id===Number(btn.dataset.question);})[0];
+      var at = cur.questions.indexOf(a.id);
+      if(at >= 0){ cur.questions.splice(at,1); renderMailQuestions(); return; }
+      if(!a.ok){
+        btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+        var fb = $("qFb"); fb.textContent = a.why; fb.className = "feedback show";
+        return;
+      }
+      if(cur.questions.length >= 2){
+        var fb2 = $("qFb");
+        fb2.textContent = "質問は2つまでだよ。変えたいときは、選んだ質問をもう一度タップして戻そう。";
+        fb2.className = "feedback show"; return;
+      }
+      cur.questions.push(a.id); renderMailQuestions();
+    });
+  });
+  bindNav(function(){ cur.step=0; renderStep(); }, function(){ cur.step=2; renderStep(); });
+}
+
+/* --- writing step (both kinds) --- */
+function scaffoldText(){
+  var q = cur.quest;
+  if(cur.kind === "essay"){
+    var blocks = orderBlocks();
+    return blocks.map(function(b){ return b.text; }).join(" ");
+  }
+  var ans = q.answers[cur.answer][0];
+  var qs = cur.questions.map(function(id){ return q.questions[id][0]; }).join(" ");
+  return "Dear Alex, Thanks for your email. " + ans + " " + qs + " See you soon!";
+}
+function renderWrite(){
+  var q = cur.quest, isEssay = cur.kind === "essay";
+  var phrases = isEssay
+    ? ["I think ","First, ","Second, ","For example, ","because ","Therefore, "]
+    : ["Dear Alex, ","Thanks for your email. ","When ","Where ","How many ","See you soon!"];
+  var guide = isEssay
+    ? "さっき並べた型を使って、キーボードで書いてみよう（本番のS-CBTもキーボード入力だよ）。下の「型を入れる」で見本の文を入れて、自分の言葉に書き換えてもOK。書いている間に語数と大文字チェックが働くよ。"
+    : "あいさつ → Alexの質問への答え → 下線部への質問2つ、の順で書こう。「型を入れる」で見本を入れて書き換えてもOK。質問文は ? で終わらせよう。";
+  flowShell(
+    '<div class="step-card"><span class="tag">'+(isEssay?"内容・構成・語彙・文法":"内容・語彙・文法")+'の総仕上げ</span>'
+    + '<h3>キーボードで書こう</h3>'
+    + '<p class="guide">'+guide+'</p>'
+    + '<div class="phrase-row"><button type="button" class="phrase-btn" id="scaffoldBtn">型を入れる</button>'
+    + phrases.map(function(p){ return '<button type="button" class="phrase-btn" data-insert="'+esc(p)+'">'+esc(p.trim())+"</button>"; }).join("")
+    + "</div>"
+    + '<label for="writeBox" style="font-weight:800;display:block;margin-bottom:8px">あなたの作文</label>'
+    + '<textarea id="writeBox" lang="en" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Write here...">'+esc(cur.draft)+"</textarea>"
+    + '<div class="meter"><div class="meter-top"><span id="wordCount">0語</span><span>練習の目標 '+q.target[0]+"〜"+q.target[1]+'語</span></div>'
+    + '<div class="meter-bar"><div class="meter-fill" id="meterFill"></div></div>'
+    + '<p class="meter-note" id="meterNote"></p></div>'
+    + '<div class="fix-row"><button type="button" class="btn blue small" id="fixBtn">大文字を直す</button><span class="fix-note" id="fixNote"></span></div>'
+    + '<div class="check-grid" id="liveChecks"></div>'
+    + '<div class="feedback" id="writeFb" role="status"></div>'
+    + '<div class="flow-nav"><button class="btn sub" type="button" id="navBack">前のステップへ</button>'
+    + '<button class="btn" type="button" id="submitBtn">提出してクリア！</button></div>'
+    + "</div>"
+  );
+  var box = $("writeBox");
+  function refresh(){
+    cur.draft = box.value;
+    var a = analyze(box.value, q, cur.kind);
+    $("wordCount").textContent = a.words + "語";
+    var pct = Math.min(100, a.words / q.target[1] * 100);
+    var fill = $("meterFill");
+    fill.style.width = pct + "%";
+    fill.classList.toggle("over", a.words > q.target[1]);
+    var exam = a.examRange;
+    $("meterNote").textContent =
+      (a.inTarget ? "練習の目標に入っているよ。" : (a.words < q.target[0] ? "あと"+(q.target[0]-a.words)+"語で目標だよ。" : "目標より"+(a.words-q.target[1])+"語多いよ。"))
+      + " 本番の語数は"+exam[0]+"〜"+exam[1]+"語"
+      + (a.words>=exam[0] && a.words<=exam[1] ? "で、今は本番の範囲にも入っているよ！" : "だよ。");
+    $("fixNote").textContent = a.caps.length
+      ? "大文字・小文字のミスが"+a.caps.length+"か所あるよ。「直す」で1タップ修正できるよ（自分で直す練習にもなるよ）。"
+      : (a.words ? "大文字・小文字はバッチリ！" : "");
+    $("liveChecks").innerHTML = a.criteria.map(function(c){
+      return '<div class="check-card"><h4>'+esc(c.name)+' <span class="status'+(criterionStatus(c)==="できてる"?" ok":"")+'">'+criterionStatus(c)+"</span></h4><ul>"
+        + c.items.map(function(it){
+            return '<li class="'+(it.ok?"ok":"")+'">'+esc(it.text)+(it.tip?'<span class="tip">'+esc(it.tip)+"</span>":"")+"</li>";
+          }).join("") + "</ul></div>";
+    }).join("");
+    return a;
+  }
+  box.addEventListener("input", refresh);
+  refresh();
+  $("scaffoldBtn").addEventListener("click", function(){
+    var btn = $("scaffoldBtn");
+    if(box.value.trim() && btn.dataset.armed !== "1"){
+      btn.dataset.armed = "1"; btn.textContent = "今の文を置き換える？もう一度タップ";
+      setTimeout(function(){ btn.dataset.armed=""; btn.textContent="型を入れる"; }, 4000);
+      return;
+    }
+    btn.dataset.armed = ""; btn.textContent = "型を入れる";
+    box.value = scaffoldText(); refresh(); box.focus();
+  });
+  $("flowView").querySelectorAll("[data-insert]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var ins = btn.dataset.insert, start = box.selectionStart || box.value.length;
+      box.value = box.value.slice(0,start) + ins + box.value.slice(box.selectionEnd || start);
+      refresh(); box.focus();
+      var pos = start + ins.length; box.setSelectionRange(pos,pos);
+    });
+  });
+  $("fixBtn").addEventListener("click", function(){
+    box.value = fixCapitals(box.value); refresh(); box.focus();
+  });
+  $("navBack").addEventListener("click", function(){
+    cur.step = cur.kind === "essay" ? 2 : 1; renderStep();
+  });
+  $("submitBtn").addEventListener("click", function(){
+    var a = analyze(box.value, q, cur.kind);
+    if(a.words < 10){
+      var fb = $("writeFb");
+      fb.textContent = "もう少し書いてから提出しよう（今"+a.words+"語）。「型を入れる」から始めてもOKだよ。";
+      fb.className = "feedback show";
+      return;
+    }
+    submitQuest(box.value.trim(), a);
+  });
+  box.focus();
+}
+
+/* --- submit & result --- */
+function submitQuest(text, a){
+  var q = cur.quest;
+  state.xp += 80; state.blocks += 8;
+  state.done[q.id] = (state.done[q.id] || 0) + 1;
+  var feedback = a.criteria.map(function(c){
+    return {name:c.name, status:criterionStatus(c),
+      detail: c.items.map(function(it){ return (it.ok?"○ ":"△ ")+it.text; }).join("／") + "。" + criterionNext(c)};
+  });
+  state.history.unshift({
+    at:new Date().toISOString(), questId:q.id, title:q.title, kind:cur.kind,
+    text:text, words:a.words, capCount:a.caps.length, feedback:feedback
+  });
+  save(); renderHud();
+  var model = cur.kind === "essay" ? (cur.side==="agree" ? q.modelA : q.modelD) : q.model;
+  var modelWords = wordList(model).length;
+  var capList = a.caps.length
+    ? '<p style="line-height:1.8;font-weight:700">大文字ミスは赤いところだよ：'
+      + a.caps.map(function(c){ return esc(c.message); }).join("／") + "</p>"
+    : '<p style="line-height:1.8;font-weight:700">大文字・小文字はパーフェクト！</p>';
+  flowShell(
+    '<div class="step-card">'
+    + '<div class="reward"><p class="big">クエストクリア！ XP +80 ／ ブロック +8</p>'
+    + '<p>XPはゲームのごほうびで、英検の点数ではないよ。下の観点チェックと模範解答を見比べて、次の一手を確認しよう。</p></div>'
+    + '<h3 class="sec" style="margin-top:0">観点別フィードバック</h3>'
+    + '<div class="check-grid" style="margin-top:0">'
+    + a.criteria.map(function(c){
+        return '<div class="check-card"><h4>'+esc(c.name)+' <span class="status'+(criterionStatus(c)==="できてる"?" ok":"")+'">'+criterionStatus(c)+"</span></h4><ul>"
+          + c.items.map(function(it){
+              return '<li class="'+(it.ok?"ok":"")+'">'+esc(it.text)+(it.tip?'<span class="tip">'+esc(it.tip)+"</span>":"")+"</li>";
+            }).join("")
+          + '</ul><p style="font-weight:800;margin:10px 0 0;line-height:1.7">'+esc(criterionNext(c))+"</p></div>";
+      }).join("")
+    + "</div>"
+    + '<h3 class="sec">あなたの作文（'+a.words+'語）</h3>'
+    + '<div class="mytext">'+highlightCaps(text, a.caps)+"</div>" + capList
+    + '<h3 class="sec">模範解答の一例（'+modelWords+'語）</h3>'
+    + '<div class="model">'+esc(model)
+    + '<p class="mnote">模範解答は一例だよ。意見が反対でも、型（意見→理由2つ→結論）が同じならOK。自分の文と見比べて、使えそうな表現を1つ覚えよう。</p></div>'
+    + '<div class="flow-nav"><button class="btn sub" type="button" id="resultHome">マップにもどる</button>'
+    + '<button class="btn blue" type="button" id="resultRetry">もう一度書く</button>'
+    + '<button class="btn" type="button" id="resultHist">りれきを見る</button></div>'
+    + "</div>"
+  );
+  var qid = q.id;
+  $("resultHome").addEventListener("click", exitQuest);
+  $("resultRetry").addEventListener("click", function(){ startQuest(qid); });
+  $("resultHist").addEventListener("click", function(){
+    exitQuest();
+    document.querySelector('[data-tab="history"]').click();
+  });
+  window.scrollTo(0,0);
+}
+
+/* ================= init ================= */
+renderHud();
+renderMap();
+renderPhrases();
+</script>
+</body>
+</html>
