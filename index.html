@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#5d9c3f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="作文クエスト">
 <link rel="icon" href="data:,">
 <title>英検準2級 作文クエスト</title>
@@ -255,6 +252,14 @@ h3.sec{font-size:19px; margin:24px 0 10px}
 .panel ul.rules{line-height:1.85; font-weight:600; padding-left:22px}
 .panel a{color:#173a66; font-weight:800; word-break:break-all; display:inline-block; padding:6px 0}
 .note-box{border:3px solid var(--warn); background:#fff6e0; padding:13px 16px; line-height:1.8; font-weight:700; margin-top:16px}
+.transfer-box{border:4px solid #234; background:#f2f7ff; padding:16px 18px; margin-bottom:18px}
+.transfer-box h3{margin:0 0 8px; font-size:19px}
+.transfer-box p{line-height:1.8; font-weight:600; margin:0 0 12px}
+.transfer-box textarea{min-height:84px; font-family:ui-monospace,Menlo,monospace; font-size:13px; line-height:1.5; word-break:break-all}
+.transfer-msg{font-weight:800; line-height:1.7; margin:10px 0 0; display:none}
+.transfer-msg.show{display:block}
+.transfer-msg.ok{color:var(--ok)}
+.transfer-msg.ng{color:#8f1d18}
 footer{color:#e8dcc4; text-align:center; font-weight:700; font-size:13px; margin-top:26px; line-height:1.8; padding:0 10px}
 .hidden{display:none !important}
 @media (max-width:640px){
@@ -374,7 +379,7 @@ footer{color:#e8dcc4; text-align:center; font-weight:700; font-size:13px; margin
       </div>
     </div>
     <div class="hotbar" id="hotbar" aria-hidden="true"></div>
-    <p class="hud-note">XPとブロックはゲームのごほうびです。英検の点数ではありません（公式の点数はアプリでは出せません）。進み具合と履歴は、このiPad・このブラウザの中に保存されます。</p>
+    <p class="hud-note">XPとブロックはゲームのごほうびです。英検の点数ではありません（公式の点数はアプリでは出せません）。追加し直したホーム画面のアイコンから開くと、Safariと同じデータが使えます。機種変更のときは「りれき」タブの引き継ぎコードで移せます。</p>
   </section>
 
   <section class="house-card" aria-label="育っていく家">
@@ -402,10 +407,27 @@ footer{color:#e8dcc4; text-align:center; font-weight:700; font-size:13px; margin
 
     <section class="panel hidden" id="tab-history" role="tabpanel">
       <h2>りれき</h2>
-      <p class="lead">書いた作文がここに残るよ。おうちの人が後から見返せるよ。履歴はこのブラウザの中だけに保存されるので、別のiPadやブラウザでは見られないよ。</p>
+      <p class="lead">書いた作文がここに残るよ。おうちの人が後から見返せるよ。追加し直したホーム画面のアイコンから開くと、Safariと同じデータが使えるよ。</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
         <button class="btn blue small" id="exportBtn" type="button">履歴をテキストで保存</button>
         <button class="btn danger small" id="clearHistBtn" type="button">履歴を全部消す</button>
+      </div>
+      <div class="transfer-box">
+        <h3>データ引き継ぎ（おうちの人向け）</h3>
+        <p>レベル・XP・ブロック・クリア記録・履歴を、1つのコードにして別のiPadやブラウザへ移せます。今の進み具合がある方でコードを作ってコピーし、移したい方で貼り付けて復元してください。</p>
+        <p><strong>ホーム画面のアイコンでレベルがリセットされて見える場合：</strong>①まず、進捗が残っている<strong>Safari側</strong>でこの「りれき」タブを開き、引き継ぎコードを作って保管してください（リセットされて見えるアイコン側で作ったコードは空のデータなので、使わないでください）。②古いホーム画面アイコンを削除し、Safariでこのページを開いてホーム画面に追加し直してください。③新しいアイコンで進捗が見えれば、復元は不要です。見えない場合のみ、Safari側で作ったコードを貼り付けて復元してください。</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="btn blue small" id="makeCodeBtn" type="button">引き継ぎコードを作る</button>
+        </div>
+        <label class="hud-label" for="codeOut">作ったコード（コピーして保管）</label>
+        <textarea id="codeOut" readonly placeholder="「引き継ぎコードを作る」を押すと、ここにコードが出ます"></textarea>
+        <div style="height:14px"></div>
+        <label class="hud-label" for="codeIn">復元するコードを貼り付け</label>
+        <textarea id="codeIn" placeholder="引き継ぎコードをここに貼り付けてください" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn small" id="restoreCodeBtn" type="button">コードから復元する</button>
+        </div>
+        <p class="transfer-msg" id="transferMsg" role="status" aria-live="polite"></p>
       </div>
       <div id="historyList"></div>
     </section>
@@ -438,7 +460,7 @@ footer{color:#e8dcc4; text-align:center; font-weight:700; font-size:13px; margin
       </p>
       <p style="line-height:1.8;font-weight:600">2026年12月に確認した内容です。2027年7月の受験前に、公式サイトで最新の形式・語数を再確認してください。</p>
       <h3 class="sec">保存について</h3>
-      <p style="line-height:1.8;font-weight:600">ログインは不要です。XP・ブロック・進み具合・履歴は、この端末のブラウザ内（localStorage）に保存されます。ブラウザの履歴・サイトデータを消すと一緒に消えるので、大事な作文は「りれき」からテキストで保存しておくのがおすすめです。iPadではSafariの共有ボタンから「ホーム画面に追加」すると、アプリのように開けます。</p>
+      <p style="line-height:1.8;font-weight:600">ログインは不要です。XP・ブロック・進み具合・履歴は、この端末のSafari内（localStorage）に保存されます。Safariで開いて追加し直したホーム画面のアイコンから開くと、Safariと同じデータが使えます。ブラウザの履歴・サイトデータを消すと一緒に消えるので、大事な作文は「りれき」からテキストで保存しておくのがおすすめです。機種変更やブラウザ変更のときは、「りれき」タブの引き継ぎコードで進み具合と履歴を移せます。</p>
     </section>
   </div>
 
@@ -962,6 +984,90 @@ $("exportBtn").addEventListener("click", function(){
   a.href = URL.createObjectURL(blob); a.download = "sakubun-history.txt";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+});
+
+/* ================= data transfer code ================= */
+function transferMsg(text, ok){
+  var m = $("transferMsg");
+  m.textContent = text;
+  m.className = "transfer-msg show " + (ok ? "ok" : "ng");
+}
+function makeTransferCode(){
+  var payload = {v:1, xp:state.xp, blocks:state.blocks, done:state.done, history:state.history};
+  var json = JSON.stringify(payload);
+  var bytes = new TextEncoder().encode(json), bin = "";
+  bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+  return "SAKUBUN1:" + btoa(bin);
+}
+function parseTransferCode(code){
+  var s = String(code || "").replace(/\s+/g, "");
+  if(s.indexOf("SAKUBUN1:") === 0) s = s.slice("SAKUBUN1:".length);
+  if(!s) throw new Error("empty");
+  var bin = atob(s), bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  var data = JSON.parse(new TextDecoder().decode(bytes));
+  if(!data || typeof data !== "object" || data.v !== 1) throw new Error("format");
+  var clean = {xp:0, blocks:0, done:{}, history:[]};
+  clean.xp = Math.max(0, Math.min(1000000, data.xp|0));
+  clean.blocks = Math.max(0, Math.min(1000000, data.blocks|0));
+  if(data.done && typeof data.done === "object"){
+    Object.keys(data.done).forEach(function(k){
+      var n = data.done[k]|0;
+      if(n > 0) clean.done[k] = Math.min(10000, n);
+    });
+  }
+  if(Array.isArray(data.history)){
+    clean.history = data.history.filter(function(h){ return h && typeof h === "object"; }).map(function(h){
+      return {
+        at: typeof h.at === "string" && !isNaN(Date.parse(h.at)) ? h.at : new Date().toISOString(),
+        questId: typeof h.questId === "string" ? h.questId : "",
+        title: typeof h.title === "string" ? h.title : "作文",
+        kind: h.kind === "email" ? "email" : "essay",
+        text: typeof h.text === "string" ? h.text : "",
+        words: Math.max(0, h.words|0),
+        capCount: Math.max(0, h.capCount|0),
+        feedback: Array.isArray(h.feedback) ? h.feedback.filter(function(f){ return f && typeof f === "object"; }).map(function(f){
+          return {name:String(f.name||""), status:String(f.status||""), detail:String(f.detail||"")};
+        }) : []
+      };
+    });
+  }
+  return clean;
+}
+$("makeCodeBtn").addEventListener("click", function(){
+  var code = makeTransferCode(), out = $("codeOut");
+  out.value = code;
+  out.focus(); out.select();
+  function done(){ transferMsg("引き継ぎコードを作ってコピーしました。メモなどに貼って保管してください（XP "+state.xp+"／ブロック "+state.blocks+"こ／履歴 "+state.history.length+"件）。", true); }
+  function manual(){ transferMsg("引き継ぎコードを作りました。上のコードを長押しして全部コピーしてください（XP "+state.xp+"／ブロック "+state.blocks+"こ／履歴 "+state.history.length+"件）。", true); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done, manual);
+  } else {
+    try{ document.execCommand("copy") ? done() : manual(); }catch(e){ manual(); }
+  }
+});
+$("restoreCodeBtn").addEventListener("click", function(){
+  var btn = $("restoreCodeBtn"), incoming;
+  try{
+    incoming = parseTransferCode($("codeIn").value);
+  }catch(e){
+    btn.dataset.armed = ""; btn.textContent = "コードから復元する";
+    transferMsg("コードを読み取れませんでした。コード全体を貼り付けているか確認してください。今のデータは変わっていません。", false);
+    return;
+  }
+  if(btn.dataset.armed !== "1"){
+    btn.dataset.armed = "1";
+    btn.textContent = "今のデータを上書きします。本当に復元する？もう一度タップ";
+    transferMsg("復元すると、今のレベル・XP・ブロック・履歴はコードの内容（XP "+incoming.xp+"／ブロック "+incoming.blocks+"こ／履歴 "+incoming.history.length+"件）に置き換わります。よければボタンをもう一度タップしてください。", false);
+    setTimeout(function(){
+      if(btn.dataset.armed === "1"){ btn.dataset.armed = ""; btn.textContent = "コードから復元する"; }
+    }, 8000);
+    return;
+  }
+  btn.dataset.armed = ""; btn.textContent = "コードから復元する";
+  state = incoming;
+  save(); renderHud(); renderMap(); renderHistory();
+  transferMsg("復元しました。Lv."+(Math.floor(state.xp/240)+1)+"／XP "+state.xp+"／ブロック "+state.blocks+"こ／履歴 "+state.history.length+"件です。", true);
 });
 
 /* ================= text analysis ================= */
